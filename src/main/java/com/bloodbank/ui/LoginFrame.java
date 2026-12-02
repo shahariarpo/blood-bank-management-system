@@ -2,106 +2,210 @@ package com.bloodbank.ui;
 
 import com.bloodbank.model.Admin;
 import com.bloodbank.service.AuthService;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernPasswordField;
+import com.bloodbank.ui.components.ModernTextField;
+import com.bloodbank.ui.components.RoundedPanel;
+import com.bloodbank.ui.theme.Icons;
+import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.Validators;
 
 import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
+import javax.swing.JRootPane;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.GridLayout;
+import java.awt.Image;
 import java.awt.Insets;
+import java.awt.image.BufferedImage;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
-/** Hand-written Swing login screen (no GUI builder). */
+/**
+ * Redesigned login screen: a centred, elevated card on a minimal light surface.
+ *
+ * <p>Uses the shared design-system components ({@link RoundedPanel},
+ * {@link ModernTextField}, {@link ModernPasswordField}, {@link ModernButton}) and
+ * keeps the existing {@link AuthService} authentication flow unchanged.</p>
+ */
 public class LoginFrame extends JFrame {
 
-    private final JTextField usernameField = new JTextField(18);
-    private final JPasswordField passwordField = new JPasswordField(18);
-    private final JButton loginButton = new JButton("Sign in");
+    private static final int CARD_WIDTH = 400;
+
+    private final ModernTextField usernameField = new ModernTextField(20);
+    private final ModernPasswordField passwordField = new ModernPasswordField(20);
+    private final JButton loginButton =
+            new ModernButton("Sign in", ModernButton.Variant.PRIMARY);
+    private final JLabel errorLabel = new JLabel();
 
     public LoginFrame() {
         super("Blood Bank Management System - Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
-        setSize(470, 330);
+        setIconImage(createAppIcon());
+
+        add(buildBackground(), BorderLayout.CENTER);
+        pack();
         setLocationRelativeTo(null);
 
-        add(buildLoginPanel(), BorderLayout.CENTER);
-        getRootPane().setDefaultButton(loginButton);
+        JRootPane root = getRootPane();
+        root.setDefaultButton(loginButton);
         loginButton.addActionListener(event -> performLogin());
+
+        clearErrorOnEdit(usernameField);
+        clearErrorOnEdit(passwordField);
+
         setVisible(true);
+        SwingUtilities.invokeLater(usernameField::requestFocusInWindow);
     }
 
-    private JPanel buildLoginPanel() {
-        JPanel panel = new JPanel(new BorderLayout(16, 16));
-        panel.setBackground(Color.WHITE);
-        panel.setBorder(BorderFactory.createEmptyBorder(26, 34, 26, 34));
+    /** Minimal light background that centres the login card. */
+    private JPanel buildBackground() {
+        JPanel background = new JPanel(new GridBagLayout());
+        background.setBackground(Theme.BACKGROUND);
+        background.setBorder(BorderFactory.createEmptyBorder(32, 32, 32, 32));
+        background.add(buildCard());
+        return background;
+    }
 
-        JLabel title = new JLabel("Blood Bank Management", SwingConstants.CENTER);
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
-        title.setForeground(UIComponents.RED);
-        JLabel subtitle = new JLabel("Administrator sign in", SwingConstants.CENTER);
-        subtitle.setForeground(UIComponents.MUTED);
+    private RoundedPanel buildCard() {
+        RoundedPanel card = new RoundedPanel(18, Theme.CARD, true);
+        card.setLayout(new GridBagLayout());
+        card.setBorder(BorderFactory.createEmptyBorder(34, 36, 30, 36));
+        card.setPreferredSize(new Dimension(CARD_WIDTH, 512));
 
-        JPanel header = new JPanel(new GridLayout(2, 1, 0, 4));
-        header.setBackground(Color.WHITE);
-        header.add(title);
-        header.add(subtitle);
-        panel.add(header, BorderLayout.NORTH);
-
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBackground(Color.WHITE);
         GridBagConstraints constraints = new GridBagConstraints();
-        constraints.insets = new Insets(6, 6, 6, 6);
-
         constraints.gridx = 0;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+
+        // ---- Logo and brand -------------------------------------------------
         constraints.gridy = 0;
-        constraints.anchor = GridBagConstraints.LINE_END;
-        form.add(new JLabel("Username:"), constraints);
+        constraints.fill = GridBagConstraints.NONE;
+        constraints.anchor = GridBagConstraints.CENTER;
+        constraints.insets = new Insets(0, 0, 14, 0);
+        card.add(buildLogo(), constraints);
 
-        constraints.gridx = 1;
-        constraints.anchor = GridBagConstraints.LINE_START;
-        form.add(usernameField, constraints);
-
-        constraints.gridx = 0;
         constraints.gridy = 1;
-        constraints.anchor = GridBagConstraints.LINE_END;
-        form.add(new JLabel("Password:"), constraints);
+        constraints.insets = new Insets(0, 0, 2, 0);
+        card.add(centeredLabel("Blood Bank", Theme.font(Font.BOLD, 25), Theme.TEXT),
+                constraints);
 
-        constraints.gridx = 1;
-        constraints.anchor = GridBagConstraints.LINE_START;
-        form.add(passwordField, constraints);
-        panel.add(form, BorderLayout.CENTER);
+        constraints.gridy = 2;
+        constraints.insets = new Insets(0, 0, 26, 0);
+        card.add(centeredLabel("Management System", Theme.font(Font.PLAIN, 13),
+                Theme.TEXT_MUTED), constraints);
 
-        loginButton.setBackground(UIComponents.RED);
-        loginButton.setForeground(Color.WHITE);
-        loginButton.setFocusPainted(false);
-        loginButton.setBorderPainted(false);
-        loginButton.setOpaque(true);
-        loginButton.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
-        loginButton.setPreferredSize(new Dimension(150, 36));
+        // ---- Credentials ----------------------------------------------------
+        constraints.gridy = 3;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.insets = new Insets(0, 0, 6, 0);
+        card.add(fieldLabel("Username"), constraints);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        footer.setBackground(Color.WHITE);
-        footer.add(loginButton);
-        panel.add(footer, BorderLayout.SOUTH);
+        constraints.gridy = 4;
+        constraints.insets = new Insets(0, 0, 14, 0);
+        usernameField.setName("usernameField");
+        usernameField.setPlaceholder("Enter your username");
+        usernameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.CONTROL_HEIGHT));
+        card.add(usernameField, constraints);
 
-        return panel;
+        constraints.gridy = 5;
+        constraints.insets = new Insets(0, 0, 6, 0);
+        card.add(fieldLabel("Password"), constraints);
+
+        constraints.gridy = 6;
+        constraints.insets = new Insets(0, 0, 8, 0);
+        passwordField.setName("passwordField");
+        passwordField.putClientProperty("JTextField.placeholderText", "Enter your password");
+        passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.CONTROL_HEIGHT));
+        card.add(passwordField, constraints);
+
+        // ---- Inline feedback ------------------------------------------------
+        constraints.gridy = 7;
+        constraints.insets = new Insets(0, 0, 8, 0);
+        errorLabel.setFont(Theme.font(Font.PLAIN, 12));
+        errorLabel.setForeground(Theme.DANGER);
+        errorLabel.setPreferredSize(new Dimension(0, 18));
+        errorLabel.setMinimumSize(new Dimension(0, 18));
+        errorLabel.setToolTipText(null);
+        card.add(errorLabel, constraints);
+
+        // ---- Action ---------------------------------------------------------
+        constraints.gridy = 8;
+        constraints.insets = new Insets(0, 0, 18, 0);
+        loginButton.setName("loginButton");
+        loginButton.setFont(Theme.font(Font.BOLD, 14));
+        loginButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.CONTROL_HEIGHT));
+        card.add(loginButton, constraints);
+
+        constraints.gridy = 9;
+        constraints.insets = new Insets(0, 0, 0, 0);
+        card.add(centeredLabel("Secure administrator access",
+                Theme.font(Font.PLAIN, 11), Theme.TEXT_MUTED), constraints);
+
+        return card;
+    }
+
+    private RoundedPanel buildLogo() {
+        RoundedPanel logo = new RoundedPanel(16, Theme.ACCENT_SOFT, false);
+        logo.setLayout(new GridBagLayout());
+        logo.setPreferredSize(new Dimension(60, 60));
+        logo.setMinimumSize(new Dimension(60, 60));
+        logo.setMaximumSize(new Dimension(60, 60));
+
+        JLabel glyph = new JLabel(Icons.get(Icons.INVENTORY, 30, Theme.ACCENT));
+        glyph.setName("logoIcon");
+        logo.add(glyph);
+        return logo;
+    }
+
+    private static JLabel centeredLabel(String text, Font font, Color color) {
+        JLabel label = new JLabel(text, SwingConstants.CENTER);
+        label.setFont(font);
+        label.setForeground(color);
+        return label;
+    }
+
+    private static JLabel fieldLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(Theme.font(Font.BOLD, 12));
+        label.setForeground(Theme.TEXT);
+        return label;
+    }
+
+    private void clearErrorOnEdit(JTextComponent field) {
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                clearError();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                clearError();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                clearError();
+            }
+        });
     }
 
     private void performLogin() {
@@ -109,15 +213,40 @@ public class LoginFrame extends JFrame {
         String password = new String(passwordField.getPassword());
 
         if (Validators.isBlank(username) || Validators.isBlank(password)) {
-            JOptionPane.showMessageDialog(this,
-                    "Please enter both username and password.",
-                    "Validation error", JOptionPane.WARNING_MESSAGE);
+            showError("Enter both username and password.");
+            if (Validators.isBlank(username)) {
+                usernameField.requestFocusInWindow();
+            } else {
+                passwordField.requestFocusInWindow();
+            }
             return;
         }
 
+        clearError();
         loginButton.setEnabled(false);
-        loginButton.setText("Signing in...");
+        loginButton.setText("Signing in…");
         new LoginWorker(username, password).execute();
+    }
+
+    private void showError(String message) {
+        errorLabel.setText(message);
+        errorLabel.setToolTipText(message);
+    }
+
+    private void clearError() {
+        if (errorLabel.getText() != null && !errorLabel.getText().isEmpty()) {
+            errorLabel.setText("");
+            errorLabel.setToolTipText(null);
+        }
+    }
+
+    private Image createAppIcon() {
+        Icon icon = Icons.get(Icons.INVENTORY, 64, Theme.ACCENT);
+        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        icon.paintIcon(this, graphics, 0, 0);
+        graphics.dispose();
+        return image;
     }
 
     /** Database work runs off the Event Dispatch Thread so the UI stays responsive. */
@@ -148,16 +277,17 @@ public class LoginFrame extends JFrame {
                     dispose();
                     SwingUtilities.invokeLater(() -> new MainFrame());
                 } else {
-                    JOptionPane.showMessageDialog(LoginFrame.this,
-                            "Invalid username or password.",
-                            "Login failed", JOptionPane.ERROR_MESSAGE);
+                    // Clear the field first: the document listener would otherwise
+                    // erase the error we are about to show.
                     passwordField.setText("");
-                    passwordField.requestFocus();
+                    showError("Invalid username or password.");
+                    passwordField.requestFocusInWindow();
                 }
             } catch (ExecutionException e) {
-                JOptionPane.showMessageDialog(LoginFrame.this,
-                        "Database error: " + e.getCause().getMessage(),
-                        "Login failed", JOptionPane.ERROR_MESSAGE);
+                Throwable cause = e.getCause();
+                String detail = cause == null || cause.getMessage() == null
+                        ? "unknown error" : cause.getMessage();
+                showError("Database error: " + detail);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

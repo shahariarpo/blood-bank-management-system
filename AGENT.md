@@ -371,9 +371,9 @@ You must maintain this checklist throughout implementation.
 
 Update it as tasks are completed. Only mark an item complete after its implementation has been tested successfully.
 
-**Last evaluated:** 2026-12-03. **Phase 1 is complete and verified** (build, 63-check UI suite, layout audit, all 7 console suites). Phases 2–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
+**Last evaluated:** 2026-12-03. **Phases 1 and 2 are complete and verified** (build, 63-check UI suite, layout audit, all 7 console suites, display-backed login harness). Phases 3–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
 
-**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `StatusBadge` (component + table renderer) and `ConfirmDialog` are wired into the foundation. All seven content panels now use the shared toolbar/scroll-pane factories and modern controls; `ModernTextField` is used through `SearchField`, and `ModernPasswordField` is covered by the UI suite but stays unwired until the Phase 2 login redesign. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5, and `LoginFrame` remains for Phase 2.
+**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer) and `ConfirmDialog` are wired into the product. All seven content panels use the shared toolbar/scroll-pane factories and modern controls, and the redesigned `LoginFrame` uses the card, icon, text-field, password-field and primary-button components. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5.
 
 ### Phase 1 – UI Foundation
 
@@ -405,17 +405,17 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 ### Phase 2 – Login Screen
 
-- [ ] Implement the redesigned login layout. — still the pre-redesign `LoginFrame`.
-- [x] Connect authentication to the existing service. — `AuthService.login` via `SwingWorker`.
-- [/] Add username and password validation. — blank checks and username format exist; no password-strength policy.
-- [x] Add loading or disabled-button feedback during authentication. — button disables and shows "Signing in…".
-- [x] Display useful authentication errors. — generic "Invalid username or password.".
-- [x] Test valid credentials. — `--test-auth` passes.
-- [x] Test invalid credentials. — `--test-auth` passes.
-- [/] Test empty input fields. — validation code exists; not exercised by the console suite.
-- [x] Verify successful login opens the main application. — code path verified; used during your manual run.
+- [x] Implement the redesigned login layout. — centred 400 px card on the `#F5F6F8` surface: tinted Lucide logo, `ModernTextField`, `ModernPasswordField` with reveal button, full-width `ModernButton` and a helper footer. Window 464×576, non-resizable, opens centred.
+- [x] Connect authentication to the existing service. — `AuthService.login` via `SwingWorker`, unchanged.
+- [x] Add username and password validation. — blank checks run before the worker; both fields clear the inline error as soon as the user edits them.
+- [x] Add loading or disabled-button feedback during authentication. — button disables and shows "Signing in…" until the worker finishes.
+- [x] Display useful authentication errors. — inline red message in reserved space: field validation, "Invalid username or password." and database errors.
+- [x] Test valid credentials. — `--test-auth` passes; UI harness confirms the main window opens.
+- [x] Test invalid credentials. — `--test-auth` passes; UI harness confirms the inline "Invalid username or password." message and that the login window stays open.
+- [x] Test empty input fields. — UI harness confirms "Enter both username and password." for blank input.
+- [x] Verify successful login opens the main application. — UI harness waits for the `Blood Bank Management System` frame after a real login.
 
-**Phase 2 completion gate:** Login works correctly and retains the existing authentication logic. — **[!] functionality works; the redesigned layout is still pending.**
+**Phase 2 completion gate:** Login works correctly and retains the existing authentication logic. — **[x] Phase 2 complete and verified on 2026-12-03.** Build, 63-check UI suite, 7 console suites and a display-backed login harness (blank, wrong, loading and success paths) all pass.
 
 ### Phase 3 – Main Window
 
@@ -530,7 +530,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 **Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[!] not ready.**
 
-**Overall status (2026-12-03):** Phase 1 complete and signed off — theme, 11 reusable components, Lucide icon set, modern control adoption across all seven panels, 63-check UI suite and 7/7 console suites passing. Phases 2–6 pending. Next step: start the redesigned login screen (Phase 2).
+**Overall status (2026-12-03):** Phases 1 and 2 complete — theme, 11 reusable components, Lucide icon set, modern control adoption across all seven panels, 63-check UI suite, 7/7 console suites and a display-backed login harness passing. The redesigned login screen is in place. Phases 3–6 pending. Next step: the main-window shell (Phase 3).
 
 ## 12. Progress Reporting Rules
 
