@@ -16,7 +16,6 @@ public class ModernTextField extends JTextField {
     public ModernTextField(int columns) {
         super(columns);
         setFont(Theme.font(Font.PLAIN, 13));
-        putClientProperty("JComponent.roundRect", true);
         putClientProperty("JTextField.placeholderText", "");
         setForeground(Theme.TEXT);
     }

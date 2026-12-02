@@ -371,7 +371,7 @@ You must maintain this checklist throughout implementation.
 
 Update it as tasks are completed. Only mark an item complete after its implementation has been tested successfully.
 
-**Last evaluated:** 2026-12-03. **Phases 1 and 2 are complete and verified** (build, 64-check UI suite, layout audit, all 7 console suites, display-backed login harness). Phases 3–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
+**Last evaluated:** 2026-12-03. **Phases 1 and 2 are complete and verified** (build, 67-check UI suite, layout audit, all 7 console suites, display-backed login harness). Phases 3–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
 
 **Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer) and `ConfirmDialog` are wired into the product. All seven content panels use the shared toolbar/scroll-pane factories and modern controls, and the redesigned `LoginFrame` uses the card, icon, text-field, password-field and primary-button components. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5.
 
@@ -384,7 +384,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 - [x] Add the required Maven dependencies. — both FlatLaf artifacts are in use and exercised by the UI suite.
 - [x] Configure FlatLaf globally. — `Theme.install()` called from `Main`; verified LAF = FlatLaf IntelliJ.
 - [x] Configure the application color palette. — `Theme` matches the spec (`#F5F6F8`, `#20242C`, `#D93644`, `#E9EBEF`, …).
-- [x] Configure typography and default component styling. — 38 px controls, 10 px control radius, 36 px table rows, font fallback chain.
+- [x] Configure typography and default component styling. — 38 px controls, 10 px radius everywhere (text fields and combo boxes no longer use FlatLaf's pill `roundRect` flag), 36 px table rows, font fallback chain.
 - [x] Implement `RoundedPanel`. — rounded surface with optional shadow and border; used by sections, placeholders and stat cards.
 - [x] Implement `StatCard`. — label + large value + optional icon slot; used by Dashboard and Reports (icon slot not populated yet).
 - [x] Implement `ModernButton`. — five variants with hover/pressed/disabled/focus states; active sidebar pill wired.
@@ -396,10 +396,10 @@ Update it as tasks are completed. Only mark an item complete after its implement
 - [x] Implement `StatusBadge`. — text + colour tones for every app status, plus `tableRenderer()` for Phase 5 table adoption.
 - [x] Implement `ConfirmDialog`. — themed confirmation; used by Donor, Patient, Request panels and `DonationProcessDialog`.
 - [x] Adopt the components across all screens. — all seven panels use the shared controls, `createToolbar`, `createScrollPane` and `createSection`; no raw `JTextField`/`JComboBox`/`JButton`/`JTable` remain in panel code. `LoginFrame` is intentionally Phase 2 and dialogs are Phase 5.
-- [x] Test rounded corners, borders, shadows, and hover states. — 64-check headless UI suite (pixel sampling for corners, shadow, hover, pressed, disabled, badges, icons) plus an offscreen layout audit at the 748×640 minimum content size.
+- [x] Test rounded corners, borders, shadows, and hover states. — 67-check headless UI suite (pixel sampling for corners, shadow, hover, pressed, disabled, badges, icons) plus an offscreen layout audit at the 748×640 minimum content size.
 - [x] Run `mvn clean compile`. — also `./mvnw clean package`, exit 0.
 - [x] Launch the application and visually inspect the components. — launched the packaged JAR, confirmed a clean console (`Database ready`), captured its login window, and rendered every panel plus the sidebar/dashboard shell offscreen. Artifacts: `/tmp/opencode/bb/*.png`.
-- [x] Fix all build and runtime errors. — build clean; 64/64 UI checks and 7/7 console smoke tests pass.
+- [x] Fix all build and runtime errors. — build clean; 67/67 UI checks and 7/7 console smoke tests pass.
 
 **Phase 1 completion gate:** All foundational components compile and display correctly. Do not proceed until I approve the result. — **[x] Phase 1 complete, verified and signed off on 2026-12-03.** Automated UI, layout and runtime checks pass, and the user reviewed the rendered screens and approved the result. Phase 2 may start.
 
@@ -415,7 +415,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 - [x] Test empty input fields. — UI harness confirms "Enter both username and password." for blank input.
 - [x] Verify successful login opens the main application. — UI harness waits for the `Blood Bank Management System` frame after a real login.
 
-**Phase 2 completion gate:** Login works correctly and retains the existing authentication logic. — **[x] Phase 2 complete and verified on 2026-12-03.** Build, 64-check UI suite, 7 console suites and a display-backed login harness (blank, wrong, loading and success paths) all pass.
+**Phase 2 completion gate:** Login works correctly and retains the existing authentication logic. — **[x] Phase 2 complete and verified on 2026-12-03.** Build, 67-check UI suite, 7 console suites and a display-backed login harness (blank, wrong, loading and success paths) all pass.
 
 ### Phase 3 – Main Window
 
@@ -530,7 +530,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 **Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[!] not ready.**
 
-**Overall status (2026-12-03):** Phases 1 and 2 complete — theme, 11 reusable components, Lucide icon set, modern control adoption across all seven panels, 64-check UI suite, 7/7 console suites and a display-backed login harness passing. The redesigned login screen is in place. Phases 3–6 pending. Next step: the main-window shell (Phase 3).
+**Overall status (2026-12-03):** Phases 1 and 2 complete — theme, 11 reusable components, Lucide icon set, modern control adoption across all seven panels, 67-check UI suite, 7/7 console suites and a display-backed login harness passing. The redesigned login screen is in place. Phases 3–6 pending. Next step: the main-window shell (Phase 3).
 
 ## 12. Progress Reporting Rules
 

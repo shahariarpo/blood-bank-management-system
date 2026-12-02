@@ -16,7 +16,6 @@ public class ModernPasswordField extends JPasswordField {
     public ModernPasswordField(int columns) {
         super(columns);
         setFont(Theme.font(Font.PLAIN, 13));
-        putClientProperty("JComponent.roundRect", true);
         putClientProperty("JPasswordField.showRevealButton", true);
         setForeground(Theme.TEXT);
     }

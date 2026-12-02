@@ -95,6 +95,10 @@ public final class UiFoundationTest {
                 Integer.valueOf(10).equals(UIManager.getInt("Popup.arc")));
         check("Scrollbar thumb arc is 10 px",
                 Integer.valueOf(10).equals(UIManager.getInt("ScrollBar.thumbArc")));
+        check("Text fields use the 10 px arc",
+                Integer.valueOf(10).equals(UIManager.getInt("TextComponent.arc")));
+        check("Combo boxes use the 10 px arc",
+                Integer.valueOf(10).equals(UIManager.getInt("ComboBox.arc")));
         Font defaultFont = UIManager.getFont("defaultFont");
         check("Default font installed",
                 defaultFont != null && defaultFont.getFamily().equals(Theme.font(13).getFamily()));
@@ -166,6 +170,13 @@ public final class UiFoundationTest {
                 search.getClientProperty("JTextField.leadingIcon") instanceof Icon);
         check("Search field has a usable minimum width",
                 search.getPreferredSize().width >= 240);
+
+        // FlatLaf's roundRect flag forces a pill shape and ignores the arc tokens.
+        check("Inputs are not forced into a pill shape",
+                new ModernTextField().getClientProperty("JComponent.roundRect") == null
+                        && new ModernPasswordField().getClientProperty("JComponent.roundRect") == null
+                        && new ModernComboBox<String>().getClientProperty("JComponent.roundRect") == null
+                        && search.getClientProperty("JComponent.roundRect") == null);
     }
 
     private static void checkToolbar() {

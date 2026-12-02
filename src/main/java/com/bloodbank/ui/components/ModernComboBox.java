@@ -24,7 +24,6 @@ public class ModernComboBox<E> extends JComboBox<E> {
         setFont(Theme.font(Font.PLAIN, 13));
         setBackground(Color.WHITE);
         setForeground(Theme.TEXT);
-        putClientProperty("JComponent.roundRect", true);
     }
 
     @Override
