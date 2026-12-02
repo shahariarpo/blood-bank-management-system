@@ -6,28 +6,34 @@ import com.bloodbank.service.IssueService;
 import com.bloodbank.service.RequestService;
 import com.bloodbank.service.ReservationService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.IssueDialog;
 import com.bloodbank.ui.dialogs.RequestDialog;
+import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -44,16 +50,23 @@ public class RequestPanel extends JPanel {
             "Issue", "Request", "Patient", "Unit", "Blood group", "Component", "Date"
     };
 
-    private final JTextField searchField = new JTextField(20);
-    private final JComboBox<String> statusFilter = new JComboBox<>();
-    private final JButton searchButton = new JButton("Search");
-    private final JButton clearButton = new JButton("Clear");
-    private final JButton refreshButton = new JButton("Refresh");
+    private final SearchField searchField = new SearchField();
+    private final ModernComboBox<String> statusFilter = new ModernComboBox<>();
+    private final JButton searchButton =
+            new ModernButton("Search", ModernButton.Variant.SECONDARY);
+    private final JButton clearButton =
+            new ModernButton("Clear", ModernButton.Variant.GHOST);
+    private final JButton refreshButton =
+            new ModernButton("Refresh", ModernButton.Variant.GHOST);
     private final JButton addButton = UIComponents.createPrimaryButton("New request");
-    private final JButton approveButton = new JButton("Approve");
-    private final JButton rejectButton = new JButton("Reject");
-    private final JButton cancelButton = new JButton("Cancel");
-    private final JButton issueButton = new JButton("Issue blood");
+    private final JButton approveButton =
+            new ModernButton("Approve", ModernButton.Variant.SECONDARY);
+    private final JButton rejectButton =
+            new ModernButton("Reject", ModernButton.Variant.SECONDARY);
+    private final JButton cancelButton =
+            new ModernButton("Cancel", ModernButton.Variant.GHOST);
+    private final JButton issueButton =
+            new ModernButton("Issue blood", ModernButton.Variant.PRIMARY);
 
     private final JTable requestTable = UIComponents.createTable(REQUEST_COLUMNS);
     private final DefaultTableModel requestModel = (DefaultTableModel) requestTable.getModel();
@@ -121,33 +134,82 @@ public class RequestPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        toolbar.setBackground(Color.WHITE);
-        toolbar.setBorder(BorderFactory.createEmptyBorder(8, 22, 8, 22));
-        toolbar.add(new JLabel("Search:"));
-        toolbar.add(searchField);
-        toolbar.add(new JLabel("Status:"));
-        toolbar.add(statusFilter);
-        toolbar.add(searchButton);
-        toolbar.add(clearButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(refreshButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(addButton);
+        JPanel toolbar = new JPanel(new GridBagLayout());
+        toolbar.setBackground(Theme.CARD);
+        toolbar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(8, 22, 8, 22)));
+
+        searchField.setPlaceholder("Search requests…");
+        searchField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));
+        statusFilter.setPreferredSize(new Dimension(130, Theme.CONTROL_HEIGHT));
+        statusFilter.setMinimumSize(new Dimension(110, Theme.CONTROL_HEIGHT));
+
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = 0;
+        constraints.insets = new Insets(0, 0, 0, 6);
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.fill = GridBagConstraints.NONE;
+
+        int column = 0;
+
+        // The search field is the only control that grows, so this row never wraps.
+        constraints.gridx = column++;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(searchField, constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column++;
+        toolbar.add(UIComponents.createSubtitle("Status:"), constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(statusFilter, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(searchButton, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(clearButton, constraints);
+
+        constraints.gridx = column++;
+        constraints.weightx = 0.15;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(Box.createHorizontalGlue(), constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column++;
+        toolbar.add(refreshButton, constraints);
+
+        constraints.gridx = column;
+        constraints.insets = new Insets(0, 0, 0, 0);
+        toolbar.add(addButton, constraints);
+
         return toolbar;
     }
 
     private JPanel createActions() {
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel actions = new JPanel(new BorderLayout(12, 0));
         actions.setBackground(UIComponents.LIGHT_GREY);
         actions.setBorder(BorderFactory.createEmptyBorder(8, 22, 10, 22));
-        actions.add(approveButton);
-        actions.add(rejectButton);
-        actions.add(cancelButton);
-        actions.add(issueButton);
-        actions.add(Box.createHorizontalStrut(8));
-        actions.add(UIComponents.createSubtitle(
-                "Approval reserves FEFO units; issuing is transactional and not clinical authorization."));
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        buttons.setOpaque(false);
+        buttons.add(approveButton);
+        buttons.add(rejectButton);
+        buttons.add(cancelButton);
+        buttons.add(issueButton);
+        actions.add(buttons, BorderLayout.WEST);
+
+        JLabel note = UIComponents.createSubtitle("FEFO reservations · transactional issuing");
+        note.setFont(Theme.font(Font.PLAIN, 11));
+        note.setToolTipText("Approval reserves FEFO units; issuing is transactional and is not "
+                + "clinical authorization.");
+        actions.add(note, BorderLayout.EAST);
         return actions;
     }
 

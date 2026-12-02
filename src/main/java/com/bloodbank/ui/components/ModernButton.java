@@ -31,6 +31,7 @@ public class ModernButton extends JButton {
 
     private final Variant variant;
     private int radius = Theme.CONTROL_RADIUS;
+    private Color baseForeground;
 
     public ModernButton(String text, Variant variant) {
         super(text);
@@ -59,24 +60,35 @@ public class ModernButton extends JButton {
         switch (variant) {
             case PRIMARY -> {
                 setBackground(Theme.ACCENT);
-                setForeground(Color.WHITE);
+                baseForeground = Color.WHITE;
             }
             case DANGER -> {
                 setBackground(Theme.DANGER);
-                setForeground(Color.WHITE);
+                baseForeground = Color.WHITE;
             }
             case SECONDARY -> {
                 setBackground(Theme.CARD);
-                setForeground(Theme.TEXT);
+                baseForeground = Theme.TEXT;
             }
             case GHOST -> {
                 setBackground(Theme.BACKGROUND);
-                setForeground(Theme.TEXT);
+                baseForeground = Theme.TEXT;
             }
             case NAV -> {
                 setBackground(Theme.SIDEBAR);
-                setForeground(Theme.SIDEBAR_TEXT);
+                baseForeground = Theme.SIDEBAR_TEXT;
             }
+        }
+        setForeground(baseForeground);
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        if (baseForeground != null) {
+            setForeground(enabled
+                    ? baseForeground
+                    : Theme.mix(baseForeground, Theme.BACKGROUND, 0.55f));
         }
     }
 
