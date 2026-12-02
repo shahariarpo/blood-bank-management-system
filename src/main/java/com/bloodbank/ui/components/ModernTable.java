@@ -41,8 +41,8 @@ public class ModernTable extends JTable {
         setFont(Theme.font(Font.PLAIN, 13));
         setBackground(Theme.CARD);
         setForeground(Theme.TEXT);
-        setSelectionBackground(Theme.ACCENT_SOFT);
-        setSelectionForeground(Theme.TEXT);
+        setSelectionBackground(Theme.ACCENT);
+        setSelectionForeground(java.awt.Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder());
 
         JTableHeader header = getTableHeader();
@@ -126,13 +126,15 @@ public class ModernTable extends JTable {
             label.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
             label.setFont(Theme.font(Font.PLAIN, 13));
             if (isSelected) {
-                label.setBackground(Theme.ACCENT_SOFT);
+                label.setBackground(Theme.ACCENT);
+                label.setForeground(java.awt.Color.WHITE);
             } else if (row == hoverRow) {
                 label.setBackground(Theme.ROW_HOVER);
+                label.setForeground(Theme.TEXT);
             } else {
                 label.setBackground(row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE);
+                label.setForeground(Theme.TEXT);
             }
-            label.setForeground(Theme.TEXT);
             label.setOpaque(true);
             return label;
         }

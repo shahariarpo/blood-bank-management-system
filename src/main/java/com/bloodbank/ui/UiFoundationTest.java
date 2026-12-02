@@ -267,6 +267,26 @@ public final class UiFoundationTest {
                 java.awt.event.MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1, 0,
                 false));
         check("Leaving the table clears the hover row", !table.isRowHovered(0));
+
+        table.clearSelection();
+        table.getModel().addRow(new Object[]{"3", "PENDING"});
+        table.setRowSelectionInterval(0, 0);
+        Component selected = table.getCellRenderer(0, 0).getTableCellRendererComponent(
+                table, "1", true, false, 0, 0);
+        check("Selected row uses the selection fill",
+                Theme.ACCENT.equals(selected.getBackground()));
+        check("Selected row uses the white selection text",
+                java.awt.Color.WHITE.equals(selected.getForeground()));
+        check("Selected status cell keeps the selection fill",
+                Theme.ACCENT.equals(((java.awt.Component) table.getCellRenderer(0, 1)
+                        .getTableCellRendererComponent(table, "PENDING", true, false, 0, 1))
+                        .getBackground()));
+        check("Selected row reports as selected", table.getSelectedRow() == 0);
+        table.clearSelection();
+        table.dispatchEvent(new java.awt.event.MouseEvent(table,
+                java.awt.event.MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1, 0,
+                false));
+        check("Leaving the table clears the hover row", !table.isRowHovered(0));
     }
 
     private static void checkIcons() {

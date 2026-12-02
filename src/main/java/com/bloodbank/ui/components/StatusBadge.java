@@ -39,6 +39,7 @@ public class StatusBadge extends JLabel {
     private static final int PILL_HEIGHT = 22;
 
     private Tone tone;
+    private boolean selected;
 
     public StatusBadge(String text, Tone tone) {
         super(text);
@@ -56,6 +57,12 @@ public class StatusBadge extends JLabel {
 
     public void setTone(Tone tone) {
         this.tone = tone;
+        repaint();
+    }
+
+    /** Marks the badge as the row/cell it represents is selected. */
+    public void setSelected(boolean selected) {
+        this.selected = selected;
         repaint();
     }
 
@@ -81,10 +88,13 @@ public class StatusBadge extends JLabel {
         int pillWidth = Math.min(getWidth(), metrics.stringWidth(text) + PAD_X * 2);
         int y = (getHeight() - pillHeight) / 2;
 
-        g.setColor(toneBackground());
+        Color background = selected ? Theme.ACCENT : toneBackground();
+        Color foreground = selected ? java.awt.Color.WHITE : toneForeground();
+
+        g.setColor(background);
         g.fillRoundRect(0, y, pillWidth, pillHeight, pillHeight, pillHeight);
 
-        g.setColor(toneForeground());
+        g.setColor(foreground);
         g.setFont(getFont());
         int textY = y + (pillHeight - metrics.getHeight()) / 2 + metrics.getAscent();
         g.drawString(text, PAD_X, textY);
@@ -156,9 +166,10 @@ public class StatusBadge extends JLabel {
                     boolean isSelected, boolean hasFocus, int row, int column) {
                 String text = value == null ? "" : value.toString().trim();
                 badge.apply(humanize(text), toneFor(text));
+                badge.setSelected(isSelected);
                 boolean hovered = table instanceof ModernTable modern && modern.isRowHovered(row);
                 panel.setBackground(isSelected
-                        ? Theme.ACCENT_SOFT
+                        ? Theme.ACCENT
                         : hovered
                                 ? Theme.ROW_HOVER
                                 : (row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE));
