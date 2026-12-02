@@ -84,7 +84,7 @@ public class LoginFrame extends JFrame {
     }
 
     private RoundedPanel buildCard() {
-        RoundedPanel card = new RoundedPanel(18, Theme.CARD, true);
+        RoundedPanel card = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
         card.setLayout(new GridBagLayout());
         card.setBorder(BorderFactory.createEmptyBorder(34, 36, 30, 36));
         card.setPreferredSize(new Dimension(CARD_WIDTH, 512));
@@ -163,7 +163,7 @@ public class LoginFrame extends JFrame {
     }
 
     private RoundedPanel buildLogo() {
-        RoundedPanel logo = new RoundedPanel(16, Theme.ACCENT_SOFT, false);
+        RoundedPanel logo = new RoundedPanel(Theme.RADIUS, Theme.ACCENT_SOFT, false);
         logo.setLayout(new GridBagLayout());
         logo.setPreferredSize(new Dimension(60, 60));
         logo.setMinimumSize(new Dimension(60, 60));

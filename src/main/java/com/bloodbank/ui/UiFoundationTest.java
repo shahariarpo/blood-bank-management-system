@@ -81,8 +81,8 @@ public final class UiFoundationTest {
         check("Palette border #E9EBEF", hex(Theme.BORDER).equals("#E9EBEF"));
         check("Palette text #20242C", hex(Theme.TEXT).equals("#20242C"));
         check("Palette muted text #858B98", hex(Theme.TEXT_MUTED).equals("#858B98"));
-        check("Card radius is 12-16 px", Theme.RADIUS >= 12 && Theme.RADIUS <= 16);
-        check("Control radius", Theme.CONTROL_RADIUS == 10);
+        check("All radii are 10 px",
+                Theme.RADIUS == 10 && Theme.CONTROL_RADIUS == 10);
         check("Control height", Theme.CONTROL_HEIGHT == 38);
         check("Table row height", Theme.TABLE_ROW_HEIGHT == 36);
         check("Font family is resolved", Theme.font(13).getFamily() != null);
@@ -91,6 +91,10 @@ public final class UiFoundationTest {
     private static void checkUiDefaults() {
         check("Component arc default",
                 Integer.valueOf(Theme.CONTROL_RADIUS).equals(UIManager.getInt("Component.arc")));
+        check("Popup arc is 10 px",
+                Integer.valueOf(10).equals(UIManager.getInt("Popup.arc")));
+        check("Scrollbar thumb arc is 10 px",
+                Integer.valueOf(10).equals(UIManager.getInt("ScrollBar.thumbArc")));
         Font defaultFont = UIManager.getFont("defaultFont");
         check("Default font installed",
                 defaultFont != null && defaultFont.getFamily().equals(Theme.font(13).getFamily()));

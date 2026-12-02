@@ -46,7 +46,7 @@ public final class Theme {
     public static final Color SHADOW = new Color(0x20, 0x24, 0x2C, 18);
 
     // ---- Metrics ----------------------------------------------------------
-    public static final int RADIUS = 14;
+    public static final int RADIUS = 10;
     public static final int CONTROL_RADIUS = 10;
     public static final int CONTROL_HEIGHT = 38;
     public static final int TABLE_ROW_HEIGHT = 36;
@@ -74,11 +74,11 @@ public final class Theme {
         UIManager.put("Button.arc", CONTROL_RADIUS);
         UIManager.put("TextComponent.arc", CONTROL_RADIUS);
         UIManager.put("ComboBox.arc", CONTROL_RADIUS);
-        UIManager.put("Popup.arc", 12);
+        UIManager.put("Popup.arc", CONTROL_RADIUS);
         UIManager.put("Component.focusColor", ACCENT);
         UIManager.put("Component.focusWidth", 1);
         UIManager.put("Component.arrowType", "chevron");
-        UIManager.put("ScrollBar.thumbArc", 999);
+        UIManager.put("ScrollBar.thumbArc", CONTROL_RADIUS);
         UIManager.put("ScrollBar.width", 12);
         UIManager.put("ScrollBar.showButtons", false);
         UIManager.put("Table.showHorizontalLines", false);
