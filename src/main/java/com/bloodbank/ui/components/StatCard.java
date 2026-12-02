@@ -36,8 +36,9 @@ public class StatCard extends RoundedPanel {
         setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 
         labelField = new JLabel(label);
-        labelField.setFont(Theme.font(Font.PLAIN, 12));
+        labelField.setFont(Theme.font(Font.PLAIN, 11));
         labelField.setForeground(Theme.TEXT_MUTED);
+        labelField.setToolTipText(label);
         labelField.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         valueField = new JLabel(value, SwingConstants.LEFT);

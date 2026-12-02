@@ -3,24 +3,21 @@ package com.bloodbank.ui.panels;
 import com.bloodbank.model.Donor;
 import com.bloodbank.service.DonorService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.DonorDialog;
 import com.bloodbank.ui.dialogs.DonorProfileDialog;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.util.ArrayList;
@@ -30,24 +27,26 @@ import java.util.concurrent.ExecutionException;
 /** Real donor management screen with search, CRUD actions and profiles. */
 public class DonorPanel extends JPanel {
 
-    private final JTextField searchField = new JTextField(22);
-    private final JButton searchButton = new JButton("Search");
-    private final JButton clearButton = new JButton("Clear");
-    private final JButton refreshButton = new JButton("Refresh");
+    private final SearchField searchField = new SearchField();
+    private final JButton searchButton =
+            new ModernButton("Search", ModernButton.Variant.SECONDARY);
+    private final JButton clearButton =
+            new ModernButton("Clear", ModernButton.Variant.GHOST);
+    private final JButton refreshButton =
+            new ModernButton("Refresh", ModernButton.Variant.GHOST);
     private final JButton addButton = UIComponents.createPrimaryButton("Add donor");
-    private final JButton editButton = new JButton("Edit");
-    private final JButton profileButton = new JButton("Profile");
-    private final JButton deleteButton = new JButton("Delete");
+    private final JButton editButton =
+            new ModernButton("Edit", ModernButton.Variant.SECONDARY);
+    private final JButton profileButton =
+            new ModernButton("Profile", ModernButton.Variant.SECONDARY);
+    private final JButton deleteButton =
+            new ModernButton("Delete", ModernButton.Variant.DANGER);
 
-    private final DefaultTableModel tableModel = new DefaultTableModel(
-            new String[]{"ID", "Name", "Age", "Gender", "Blood group",
-                    "Phone", "Address", "Registered"}, 0) {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
-        }
-    };
-    private final JTable table = new JTable(tableModel);
+    private final JTable table = UIComponents.createTable(new String[]{
+            "ID", "Name", "Age", "Gender", "Blood group",
+            "Phone", "Address", "Registered"
+    });
+    private final DefaultTableModel tableModel = (DefaultTableModel) table.getModel();
 
     private List<Donor> displayedDonors = new ArrayList<>();
     private boolean busy;
@@ -63,18 +62,15 @@ public class DonorPanel extends JPanel {
 
         add(createActions(), BorderLayout.SOUTH);
 
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(26);
         table.getColumnModel().getColumn(0).setPreferredWidth(50);
         table.getColumnModel().getColumn(1).setPreferredWidth(150);
         table.getColumnModel().getColumn(5).setPreferredWidth(110);
-        table.setFillsViewportHeight(true);
         table.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 updateActionButtons();
             }
         });
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadDonors());
         searchField.addActionListener(event -> loadDonors());
@@ -93,10 +89,8 @@ public class DonorPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        toolbar.setBackground(Color.WHITE);
-        toolbar.setBorder(BorderFactory.createEmptyBorder(8, 22, 8, 22));
-        toolbar.add(new JLabel("Search:"));
+        JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
+        searchField.setPlaceholder("Search donors…");
         toolbar.add(searchField);
         toolbar.add(searchButton);
         toolbar.add(clearButton);

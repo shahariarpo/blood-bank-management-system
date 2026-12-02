@@ -3,23 +3,20 @@ package com.bloodbank.ui.panels;
 import com.bloodbank.model.Patient;
 import com.bloodbank.service.PatientService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.PatientDialog;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.util.ArrayList;
@@ -29,13 +26,18 @@ import java.util.concurrent.ExecutionException;
 /** Real patient management screen. */
 public class PatientPanel extends JPanel {
 
-    private final JTextField searchField = new JTextField(22);
-    private final JButton searchButton = new JButton("Search");
-    private final JButton clearButton = new JButton("Clear");
-    private final JButton refreshButton = new JButton("Refresh");
+    private final SearchField searchField = new SearchField();
+    private final JButton searchButton =
+            new ModernButton("Search", ModernButton.Variant.SECONDARY);
+    private final JButton clearButton =
+            new ModernButton("Clear", ModernButton.Variant.GHOST);
+    private final JButton refreshButton =
+            new ModernButton("Refresh", ModernButton.Variant.GHOST);
     private final JButton addButton = UIComponents.createPrimaryButton("Add patient");
-    private final JButton editButton = new JButton("Edit");
-    private final JButton deleteButton = new JButton("Delete");
+    private final JButton editButton =
+            new ModernButton("Edit", ModernButton.Variant.SECONDARY);
+    private final JButton deleteButton =
+            new ModernButton("Delete", ModernButton.Variant.DANGER);
 
     private final JTable table = UIComponents.createTable(new String[]{
             "ID", "Name", "Age", "Gender", "Group", "Phone", "Hospital"
@@ -66,7 +68,7 @@ public class PatientPanel extends JPanel {
                 updateActionButtons();
             }
         });
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadPatients());
         searchField.addActionListener(event -> loadPatients());
@@ -84,10 +86,8 @@ public class PatientPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        toolbar.setBackground(Color.WHITE);
-        toolbar.setBorder(BorderFactory.createEmptyBorder(8, 22, 8, 22));
-        toolbar.add(new JLabel("Search:"));
+        JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
+        searchField.setPlaceholder("Search patients…");
         toolbar.add(searchField);
         toolbar.add(searchButton);
         toolbar.add(clearButton);

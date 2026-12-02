@@ -22,6 +22,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagLayout;
+import java.awt.LayoutManager;
 
 /**
  * Shared factory methods for the Swing widgets used across panels.
@@ -67,6 +68,16 @@ public final class UIComponents {
         label.setFont(Theme.font(Font.PLAIN, 13));
         label.setForeground(Theme.TEXT_MUTED);
         return label;
+    }
+
+    /** Card-coloured toolbar row with the shared padding and bottom border. */
+    public static JPanel createToolbar(LayoutManager layout) {
+        JPanel toolbar = new JPanel(layout);
+        toolbar.setBackground(Theme.CARD);
+        toolbar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(8, 22, 8, 22)));
+        return toolbar;
     }
 
     /** Header shown at the top of every content panel. */

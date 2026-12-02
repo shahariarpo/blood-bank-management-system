@@ -65,6 +65,11 @@ public class ModernTable extends JTable {
         }
     }
 
+    /** Renders the given column as coloured status pills instead of plain text. */
+    public void setStatusColumn(int column) {
+        getColumnModel().getColumn(column).setCellRenderer(StatusBadge.tableRenderer());
+    }
+
     private static final class HeaderRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,

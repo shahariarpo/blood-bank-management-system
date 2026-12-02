@@ -4,8 +4,13 @@ import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTable;
+import javax.swing.table.TableCellRenderer;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -129,5 +134,33 @@ public class StatusBadge extends JLabel {
         }
         String spaced = value.trim().replace('_', ' ').toLowerCase(Locale.ROOT);
         return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
+    }
+
+    /**
+     * Returns a table-cell renderer that shows the cell value as a status pill.
+     * Column values are mapped through {@link #toneFor(String)} and
+     * {@link #humanize(String)}, so tables never render a bare status string.
+     */
+    public static TableCellRenderer tableRenderer() {
+        return new TableCellRenderer() {
+            private final JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 5));
+            private final StatusBadge badge = new StatusBadge("", Tone.NEUTRAL);
+
+            {
+                panel.setOpaque(true);
+                panel.add(badge);
+            }
+
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean isSelected, boolean hasFocus, int row, int column) {
+                String text = value == null ? "" : value.toString().trim();
+                badge.apply(humanize(text), toneFor(text));
+                panel.setBackground(isSelected
+                        ? Theme.ACCENT_SOFT
+                        : (row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE));
+                return panel;
+            }
+        };
     }
 }

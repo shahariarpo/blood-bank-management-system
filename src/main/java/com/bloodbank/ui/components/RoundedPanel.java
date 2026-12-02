@@ -68,18 +68,21 @@ public class RoundedPanel extends JPanel {
         int width = getWidth();
         int height = getHeight();
         int arc = Math.max(0, Math.min(radius, Math.min(width, height)));
+        // The card is inset when a shadow is requested so the shadow stays visible
+        // along the bottom and right edges instead of being painted over.
+        int inset = shadow ? 2 : 0;
 
         if (shadow) {
             g.setColor(Theme.SHADOW);
-            g.fillRoundRect(1, 3, width - 2, height - 3, arc, arc);
+            g.fillRoundRect(0, 2, width - 1, height - 1, arc, arc);
         }
 
         g.setColor(fillColor);
-        g.fillRoundRect(0, 0, width - 1, height - 1, arc, arc);
+        g.fillRoundRect(0, 0, width - 1 - inset, height - 1 - inset, arc, arc);
 
         if (borderColor != null) {
             g.setColor(borderColor);
-            g.drawRoundRect(0, 0, width - 1, height - 1, arc, arc);
+            g.drawRoundRect(0, 0, width - 1 - inset, height - 1 - inset, arc, arc);
         }
         g.dispose();
     }

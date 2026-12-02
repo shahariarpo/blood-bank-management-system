@@ -22,6 +22,7 @@ import com.bloodbank.service.ReportService;
 import com.bloodbank.service.RequestService;
 import com.bloodbank.service.ReservationService;
 import com.bloodbank.ui.LoginFrame;
+import com.bloodbank.ui.UiFoundationTest;
 import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.BloodCompatibility;
 import com.bloodbank.util.Validators;
@@ -44,7 +45,8 @@ import java.util.Optional;
 /**
  * Application entry point.
  * Console smoke tests: --test-auth, --test-donors, --test-donations,
- * --test-inventory, --test-requests, --test-reports, --test-reservations.
+ * --test-inventory, --test-requests, --test-reports, --test-reservations,
+ * --test-ui.
  */
 public class Main {
 
@@ -55,6 +57,7 @@ public class Main {
     private static final String REQUEST_TEST_ARG = "--test-requests";
     private static final String REPORT_TEST_ARG = "--test-reports";
     private static final String RESERVATION_TEST_ARG = "--test-reservations";
+    private static final String UI_TEST_ARG = "--test-ui";
 
     public static void main(String[] args) {
         try {
@@ -95,6 +98,10 @@ public class Main {
                 runReservationTest();
                 return;
             }
+            if (args.length > 0 && UI_TEST_ARG.equals(args[0])) {
+                UiFoundationTest.run();
+                return;
+            }
 
             Theme.install();
             SwingUtilities.invokeLater(() -> {
@@ -117,7 +124,8 @@ public class Main {
                     || INVENTORY_TEST_ARG.equals(args[0])
                     || REQUEST_TEST_ARG.equals(args[0])
                     || REPORT_TEST_ARG.equals(args[0])
-                    || RESERVATION_TEST_ARG.equals(args[0]));
+                    || RESERVATION_TEST_ARG.equals(args[0])
+                    || UI_TEST_ARG.equals(args[0]));
             if (!consoleTest) {
                 JOptionPane.showMessageDialog(null,
                         "Startup failed: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

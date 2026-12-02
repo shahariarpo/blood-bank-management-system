@@ -4,28 +4,31 @@ import com.bloodbank.model.BloodComponent;
 import com.bloodbank.model.BloodUnit;
 import com.bloodbank.service.InventoryService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.SearchField;
+import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.Validators;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,14 +44,19 @@ public class InventoryPanel extends JPanel {
     private static final String[] SUMMARY_COLUMNS = {"Blood group", "Available units"};
     private static final int EXPIRY_WINDOW_DAYS = 7;
 
-    private final JTextField searchField = new JTextField(18);
-    private final JComboBox<String> groupFilter = new JComboBox<>();
-    private final JComboBox<String> statusFilter = new JComboBox<>();
-    private final JButton searchButton = new JButton("Search");
-    private final JButton clearButton = new JButton("Clear");
-    private final JButton refreshButton = new JButton("Refresh");
-    private final JButton quarantineButton = new JButton("Quarantine");
-    private final JButton releaseButton = new JButton("Release");
+    private final SearchField searchField = new SearchField();
+    private final ModernComboBox<String> groupFilter = new ModernComboBox<>();
+    private final ModernComboBox<String> statusFilter = new ModernComboBox<>();
+    private final JButton searchButton =
+            new ModernButton("Search", ModernButton.Variant.SECONDARY);
+    private final JButton clearButton =
+            new ModernButton("Clear", ModernButton.Variant.GHOST);
+    private final JButton refreshButton =
+            new ModernButton("Refresh", ModernButton.Variant.GHOST);
+    private final JButton quarantineButton =
+            new ModernButton("Quarantine", ModernButton.Variant.SECONDARY);
+    private final JButton releaseButton =
+            new ModernButton("Release", ModernButton.Variant.SECONDARY);
 
     private final JTable table = UIComponents.createTable(UNIT_COLUMNS);
     private final DefaultTableModel tableModel = (DefaultTableModel) table.getModel();
@@ -95,11 +103,11 @@ public class InventoryPanel extends JPanel {
                 updateActionButtons();
             }
         });
-        center.add(UIComponents.createSection("Blood units", new JScrollPane(table)),
-                BorderLayout.CENTER);
+        center.add(UIComponents.createSection("Blood units",
+                UIComponents.createScrollPane(table)), BorderLayout.CENTER);
 
         summaryTable.setRowHeight(24);
-        JScrollPane summaryScroll = new JScrollPane(summaryTable);
+        JComponent summaryScroll = UIComponents.createScrollPane(summaryTable);
         summaryScroll.setPreferredSize(new Dimension(260, 190));
 
         JPanel bottom = new JPanel(new GridLayout(1, 2, 12, 12));
@@ -137,19 +145,60 @@ public class InventoryPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        toolbar.setBackground(Color.WHITE);
-        toolbar.setBorder(BorderFactory.createEmptyBorder(8, 22, 8, 22));
-        toolbar.add(new JLabel("Search:"));
-        toolbar.add(searchField);
-        toolbar.add(new JLabel("Group:"));
-        toolbar.add(groupFilter);
-        toolbar.add(new JLabel("Status:"));
-        toolbar.add(statusFilter);
-        toolbar.add(searchButton);
-        toolbar.add(clearButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(refreshButton);
+        JPanel toolbar = UIComponents.createToolbar(new GridBagLayout());
+
+        searchField.setPlaceholder("Search units…");
+        searchField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));
+        groupFilter.setPreferredSize(new Dimension(100, Theme.CONTROL_HEIGHT));
+        statusFilter.setPreferredSize(new Dimension(140, Theme.CONTROL_HEIGHT));
+
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = 0;
+        constraints.insets = new Insets(0, 0, 0, 6);
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.fill = GridBagConstraints.NONE;
+
+        int column = 0;
+
+        // Only the search field grows, so the filter row never wraps.
+        constraints.gridx = column++;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(searchField, constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column++;
+        toolbar.add(UIComponents.createSubtitle("Group:"), constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(groupFilter, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(UIComponents.createSubtitle("Status:"), constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(statusFilter, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(searchButton, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(clearButton, constraints);
+
+        constraints.gridx = column++;
+        constraints.weightx = 0.15;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(Box.createHorizontalGlue(), constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column;
+        constraints.insets = new Insets(0, 0, 0, 0);
+        toolbar.add(refreshButton, constraints);
+
         return toolbar;
     }
 
@@ -181,8 +230,11 @@ public class InventoryPanel extends JPanel {
                 "Expired units are flagged automatically on load.");
         note.setAlignmentX(JComponent.LEFT_ALIGNMENT);
         JLabel fefo = UIComponents.createSubtitle(
-                "Approval reserves FEFO units; issuing consumes those holds first.");
+                "Approval reserves FEFO units;");
+        JLabel fefoDetail = UIComponents.createSubtitle(
+                "issuing consumes those holds first.");
         fefo.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+        fefoDetail.setAlignmentX(JComponent.LEFT_ALIGNMENT);
 
         panel.add(title);
         panel.add(Box.createVerticalStrut(8));
@@ -191,6 +243,7 @@ public class InventoryPanel extends JPanel {
         panel.add(note);
         panel.add(Box.createVerticalStrut(4));
         panel.add(fefo);
+        panel.add(fefoDetail);
         return panel;
     }
 

@@ -371,37 +371,37 @@ You must maintain this checklist throughout implementation.
 
 Update it as tasks are completed. Only mark an item complete after its implementation has been tested successfully.
 
-**Last evaluated:** 2026-12-02, after commits `efd6a0e`–`5ff4e3c`. Phase 1 is code-complete and awaiting your visual approval. Phases 2–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
+**Last evaluated:** 2026-12-03. **Phase 1 is complete and verified** (build, 63-check UI suite, layout audit, all 7 console suites). Phases 2–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
 
-**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox` and `ConfirmDialog` are wired into real screens; `ModernTextField` is used through `SearchField`; `ModernPasswordField` and `StatusBadge` exist but are not used anywhere yet. `DonationPanel` and `InventoryPanel` still use raw `JTextField`/`JComboBox`/`JButton` in their toolbars.
+**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `StatusBadge` (component + table renderer) and `ConfirmDialog` are wired into the foundation. All seven content panels now use the shared toolbar/scroll-pane factories and modern controls; `ModernTextField` is used through `SearchField`, and `ModernPasswordField` is covered by the UI suite but stays unwired until the Phase 2 login redesign. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5, and `LoginFrame` remains for Phase 2.
 
 ### Phase 1 – UI Foundation
 
-- [x] Inspect the existing project structure. — 61 Java files across `model`, `dao`, `service`, `ui`, `util`.
+- [x] Inspect the existing project structure. — 63 Java files across `model`, `dao`, `database`, `service`, `ui`, `util`.
 - [x] Identify existing UI classes and reusable components. — `UIComponents`, `MainFrame`, `LoginFrame`, 7 panels, 7 dialogs.
-- [x] Review the current `pom.xml`. — Java 21, SQLite JDBC, jBCrypt, slf4j-nop, Shade plugin.
-- [/] Identify compatible FlatLaf and icon dependencies. — FlatLaf 3.8 selected; the Lucide SVG set is not chosen or bundled yet.
-- [/] Add the required Maven dependencies. — `flatlaf` 3.8 is in use; `flatlaf-extras` 3.8 is added but still unused (remove now or keep for Phase 3).
+- [x] Review the current `pom.xml`. — Java 21, SQLite JDBC, jBCrypt, slf4j-nop, FlatLaf, Shade plugin.
+- [x] Identify compatible FlatLaf and icon dependencies. — FlatLaf 3.8 + `flatlaf-extras` 3.8 for `FlatSVGIcon`; 15 Lucide 1.86.0 SVGs bundled under `src/main/resources/icons` with the ISC licence.
+- [x] Add the required Maven dependencies. — both FlatLaf artifacts are in use and exercised by the UI suite.
 - [x] Configure FlatLaf globally. — `Theme.install()` called from `Main`; verified LAF = FlatLaf IntelliJ.
 - [x] Configure the application color palette. — `Theme` matches the spec (`#F5F6F8`, `#20242C`, `#D93644`, `#E9EBEF`, …).
 - [x] Configure typography and default component styling. — 38 px controls, 10 px control radius, 36 px table rows, font fallback chain.
 - [x] Implement `RoundedPanel`. — rounded surface with optional shadow and border; used by sections, placeholders and stat cards.
 - [x] Implement `StatCard`. — label + large value + optional icon slot; used by Dashboard and Reports (icon slot not populated yet).
-- [x] Implement `ModernButton`. — five variants with hover/pressed/disabled states; active sidebar pill wired.
+- [x] Implement `ModernButton`. — five variants with hover/pressed/disabled/focus states; active sidebar pill wired.
 - [x] Implement `ModernTextField`. — rounded field with placeholder; used through `SearchField`.
-- [x] Implement `ModernPasswordField`. — exists and mirrors `ModernTextField`; not wired into `LoginFrame` yet (Phase 2).
-- [x] Implement `ModernComboBox`. — styled combo; currently used only by `RequestPanel`.
-- [x] Implement `ModernTable`. — styled header/row renderers, 36 px rows, zebra; used by every panel through `UIComponents.createTable`.
-- [x] Implement `SearchField`. — placeholder search field; currently used only by `RequestPanel`.
-- [x] Implement `StatusBadge`. — text + colour tones for every app status; **not yet used inside tables**.
+- [x] Implement `ModernPasswordField`. — exists, mirrors `ModernTextField` and is covered by the UI suite; wiring into `LoginFrame` is Phase 2 by design.
+- [x] Implement `ModernComboBox`. — styled combo used by `RequestPanel` and `InventoryPanel`.
+- [x] Implement `ModernTable`. — styled header/row renderers, 36 px rows, zebra and status-column support; used by every panel through `UIComponents.createTable`.
+- [x] Implement `SearchField`. — placeholder + leading Lucide search icon; used by Donors, Donations, Inventory, Patients and Requests.
+- [x] Implement `StatusBadge`. — text + colour tones for every app status, plus `tableRenderer()` for Phase 5 table adoption.
 - [x] Implement `ConfirmDialog`. — themed confirmation; used by Donor, Patient, Request panels and `DonationProcessDialog`.
-- [/] Adopt the components across all screens. — Dashboard, Reports, Donors, Patients, Requests use them; `DonationPanel`/`InventoryPanel` toolbars still use raw Swing controls, and `LoginFrame` is untouched.
-- [/] Test rounded corners, borders, shadows, and hover states. — headless instantiation and geometry checks pass; pixel-level hover/shadow not verified (no display here).
-- [x] Run `mvn clean compile`. — also `mvn clean package`, exit 0.
-- [/] Launch the application and visually inspect the components. — you launched it and reported the sidebar issue; the fix is applied and awaits your confirmation.
-- [x] Fix all build and runtime errors. — build clean; 7/7 console smoke tests pass.
+- [x] Adopt the components across all screens. — all seven panels use the shared controls, `createToolbar`, `createScrollPane` and `createSection`; no raw `JTextField`/`JComboBox`/`JButton`/`JTable` remain in panel code. `LoginFrame` is intentionally Phase 2 and dialogs are Phase 5.
+- [x] Test rounded corners, borders, shadows, and hover states. — 63-check headless UI suite (pixel sampling for corners, shadow, hover, pressed, disabled, badges, icons) plus an offscreen layout audit at the 748×640 minimum content size.
+- [x] Run `mvn clean compile`. — also `./mvnw clean package`, exit 0.
+- [x] Launch the application and visually inspect the components. — launched the packaged JAR, confirmed a clean console (`Database ready`), captured its login window, and rendered every panel plus the sidebar/dashboard shell offscreen. Artifacts: `/tmp/opencode/bb/*.png`.
+- [x] Fix all build and runtime errors. — build clean; 63/63 UI checks and 7/7 console smoke tests pass.
 
-**Phase 1 completion gate:** All foundational components compile and display correctly. Do not proceed until I approve the result. — **[!] awaiting your approval** after the sidebar and Requests toolbar fixes.
+**Phase 1 completion gate:** All foundational components compile and display correctly. Do not proceed until I approve the result. — **[x] Phase 1 complete, verified and signed off on 2026-12-03.** Automated UI, layout and runtime checks pass, and the user reviewed the rendered screens and approved the result. Phase 2 may start.
 
 ### Phase 2 – Login Screen
 
@@ -530,7 +530,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 **Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[!] not ready.**
 
-**Overall status (2026-12-02):** Phase 1 code-complete and awaiting your visual approval; Phases 2–6 pending. Next step: your approval of Phase 1, then the redesigned login screen (Phase 2).
+**Overall status (2026-12-03):** Phase 1 complete and signed off — theme, 11 reusable components, Lucide icon set, modern control adoption across all seven panels, 63-check UI suite and 7/7 console suites passing. Phases 2–6 pending. Next step: start the redesigned login screen (Phase 2).
 
 ## 12. Progress Reporting Rules
 

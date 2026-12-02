@@ -4,6 +4,7 @@ import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.Donation;
 import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.StatCard;
 
 import javax.swing.BorderFactory;
@@ -12,13 +13,11 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.time.LocalTime;
@@ -52,7 +51,8 @@ public class DashboardPanel extends JPanel {
             new String[]{"ID", "Patient", "Date", "Status"});
     private final DefaultTableModel requestModel = (DefaultTableModel) requestTable.getModel();
 
-    private final JButton refreshButton = new JButton("Refresh");
+    private final JButton refreshButton =
+            new ModernButton("Refresh", ModernButton.Variant.GHOST);
     private final JLabel updatedLabel = UIComponents.createSubtitle("Loading live figures...");
     private boolean busy;
 
@@ -80,13 +80,14 @@ public class DashboardPanel extends JPanel {
         body.add(metrics, BorderLayout.NORTH);
 
         JTabbedPane recent = new JTabbedPane();
-        recent.addTab("Recent donations", new JScrollPane(donationTable));
-        recent.addTab("Recent requests", new JScrollPane(requestTable));
+        recent.addTab("Recent donations", UIComponents.createScrollPane(donationTable));
+        recent.addTab("Recent requests", UIComponents.createScrollPane(requestTable));
 
         JPanel details = new JPanel(new GridLayout(1, 2, 12, 12));
         details.setBackground(UIComponents.LIGHT_GREY);
         details.add(UIComponents.createSection(
-                "Available units by blood group", new JScrollPane(inventoryTable)));
+                "Available units by blood group",
+                UIComponents.createScrollPane(inventoryTable)));
         details.add(UIComponents.createSection("Recent activity", recent));
         body.add(details, BorderLayout.CENTER);
 
@@ -104,9 +105,7 @@ public class DashboardPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        toolbar.setBackground(Color.WHITE);
-        toolbar.setBorder(BorderFactory.createEmptyBorder(6, 22, 8, 22));
+        JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
         toolbar.add(Box.createHorizontalStrut(0));
         toolbar.add(refreshButton);
         toolbar.add(Box.createHorizontalStrut(10));

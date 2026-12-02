@@ -19,10 +19,8 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
@@ -108,8 +106,10 @@ public class RequestPanel extends JPanel {
         issueTable.getColumnModel().getColumn(6).setPreferredWidth(110);
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
-                UIComponents.createSection("Blood requests", new JScrollPane(requestTable)),
-                UIComponents.createSection("Issuing history", new JScrollPane(issueTable)));
+                UIComponents.createSection("Blood requests",
+                        UIComponents.createScrollPane(requestTable)),
+                UIComponents.createSection("Issuing history",
+                        UIComponents.createScrollPane(issueTable)));
         split.setResizeWeight(0.68);
         split.setBorder(BorderFactory.createEmptyBorder(8, 28, 18, 28));
         add(split, BorderLayout.CENTER);
@@ -134,11 +134,7 @@ public class RequestPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new GridBagLayout());
-        toolbar.setBackground(Theme.CARD);
-        toolbar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
-                BorderFactory.createEmptyBorder(8, 22, 8, 22)));
+        JPanel toolbar = UIComponents.createToolbar(new GridBagLayout());
 
         searchField.setPlaceholder("Search requests…");
         searchField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));

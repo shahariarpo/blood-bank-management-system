@@ -7,6 +7,7 @@ import com.bloodbank.model.Donation;
 import com.bloodbank.service.BackupService;
 import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.StatCard;
 
 import javax.swing.BorderFactory;
@@ -16,14 +17,12 @@ import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.nio.file.Path;
@@ -76,7 +75,8 @@ public class ReportsPanel extends JPanel {
     private final DefaultTableModel reservationModel =
             (DefaultTableModel) reservationTable.getModel();
 
-    private final JButton refreshButton = new JButton("Refresh");
+    private final JButton refreshButton =
+            new ModernButton("Refresh", ModernButton.Variant.GHOST);
     private final JButton backupButton = UIComponents.createPrimaryButton("Backup database");
     private final JLabel statusLabel = UIComponents.createSubtitle("Loading report...");
     private boolean busy;
@@ -121,9 +121,7 @@ public class ReportsPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        toolbar.setBackground(Color.WHITE);
-        toolbar.setBorder(BorderFactory.createEmptyBorder(6, 22, 8, 22));
+        JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
         toolbar.add(refreshButton);
         toolbar.add(Box.createHorizontalStrut(10));
         toolbar.add(backupButton);
@@ -134,13 +132,13 @@ public class ReportsPanel extends JPanel {
 
     private JTabbedPane createHistoryTabs() {
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Inventory by group", new JScrollPane(inventoryTable));
-        tabs.addTab("Unit statuses", new JScrollPane(unitStatusTable));
-        tabs.addTab("Request statuses", new JScrollPane(requestStatusTable));
-        tabs.addTab("Donation history", new JScrollPane(donationTable));
-        tabs.addTab("Request history", new JScrollPane(requestTable));
-        tabs.addTab("Issuing history", new JScrollPane(issueTable));
-        tabs.addTab("Reservations", new JScrollPane(reservationTable));
+        tabs.addTab("Inventory by group", UIComponents.createScrollPane(inventoryTable));
+        tabs.addTab("Unit statuses", UIComponents.createScrollPane(unitStatusTable));
+        tabs.addTab("Request statuses", UIComponents.createScrollPane(requestStatusTable));
+        tabs.addTab("Donation history", UIComponents.createScrollPane(donationTable));
+        tabs.addTab("Request history", UIComponents.createScrollPane(requestTable));
+        tabs.addTab("Issuing history", UIComponents.createScrollPane(issueTable));
+        tabs.addTab("Reservations", UIComponents.createScrollPane(reservationTable));
         return tabs;
     }
 

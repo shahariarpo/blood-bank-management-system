@@ -4,8 +4,10 @@ import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -93,6 +95,12 @@ public class ModernButton extends JButton {
     }
 
     @Override
+    public Dimension getPreferredSize() {
+        Dimension size = super.getPreferredSize();
+        return new Dimension(size.width, Math.max(size.height, Theme.CONTROL_HEIGHT));
+    }
+
+    @Override
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
@@ -119,9 +127,20 @@ public class ModernButton extends JButton {
             g.setColor(Theme.BORDER);
             g.drawRoundRect(0, 0, width - 1, height - 1, arc, arc);
         }
+
+        if (isFocusOwner() && isEnabled()) {
+            g.setColor(filledVariant() ? new Color(255, 255, 255, 170) : Theme.ACCENT);
+            g.setStroke(new BasicStroke(2f));
+            g.drawRoundRect(2, 2, width - 5, height - 5,
+                    Math.max(0, arc - 4), Math.max(0, arc - 4));
+        }
         g.dispose();
 
         // Draws the text/icon only; the background was painted above.
         super.paintComponent(graphics);
+    }
+
+    private boolean filledVariant() {
+        return variant == Variant.PRIMARY || variant == Variant.DANGER;
     }
 }
