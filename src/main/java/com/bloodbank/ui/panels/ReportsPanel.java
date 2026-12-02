@@ -7,6 +7,7 @@ import com.bloodbank.model.Donation;
 import com.bloodbank.service.BackupService;
 import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.StatCard;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -32,23 +33,23 @@ import java.util.concurrent.ExecutionException;
 /** Real reports screen with live figures, histories and SQLite backup. */
 public class ReportsPanel extends JPanel {
 
-    private final UIComponents.StatCard donorCard =
+    private final StatCard donorCard =
             UIComponents.createStatCard("Total donors", "…", UIComponents.DARK);
-    private final UIComponents.StatCard patientCard =
+    private final StatCard patientCard =
             UIComponents.createStatCard("Total patients", "…", UIComponents.DARK);
-    private final UIComponents.StatCard donationCard =
+    private final StatCard donationCard =
             UIComponents.createStatCard("Total donations", "…", UIComponents.RED);
-    private final UIComponents.StatCard acceptedCard =
+    private final StatCard acceptedCard =
             UIComponents.createStatCard("Accepted donations", "…", UIComponents.DARK);
-    private final UIComponents.StatCard issuedCard =
+    private final StatCard issuedCard =
             UIComponents.createStatCard("Issued units", "…", UIComponents.RED);
-    private final UIComponents.StatCard expiredCard =
+    private final StatCard expiredCard =
             UIComponents.createStatCard("Expired units", "…", UIComponents.RED);
-    private final UIComponents.StatCard reservedCard =
+    private final StatCard reservedCard =
             UIComponents.createStatCard("Reserved units", "…", UIComponents.RED);
-    private final UIComponents.StatCard pendingCard =
+    private final StatCard pendingCard =
             UIComponents.createStatCard("Pending requests", "…", UIComponents.DARK);
-    private final UIComponents.StatCard fulfilledCard =
+    private final StatCard fulfilledCard =
             UIComponents.createStatCard("Fulfilled requests", "…", UIComponents.DARK);
 
     private final JTable inventoryTable = UIComponents.createTable(

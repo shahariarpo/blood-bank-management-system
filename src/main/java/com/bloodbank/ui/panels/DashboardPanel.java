@@ -4,6 +4,7 @@ import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.Donation;
 import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.StatCard;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -30,15 +31,15 @@ public class DashboardPanel extends JPanel {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    private final UIComponents.StatCard donorCard =
+    private final StatCard donorCard =
             UIComponents.createStatCard("Total donors", "…", UIComponents.DARK);
-    private final UIComponents.StatCard availableCard =
+    private final StatCard availableCard =
             UIComponents.createStatCard("Available units", "…", UIComponents.RED);
-    private final UIComponents.StatCard pendingCard =
+    private final StatCard pendingCard =
             UIComponents.createStatCard("Pending requests", "…", UIComponents.DARK);
-    private final UIComponents.StatCard fulfilledCard =
+    private final StatCard fulfilledCard =
             UIComponents.createStatCard("Fulfilled requests", "…", UIComponents.DARK);
-    private final UIComponents.StatCard expiredCard =
+    private final StatCard expiredCard =
             UIComponents.createStatCard("Expired units", "…", UIComponents.RED);
 
     private final JTable inventoryTable = UIComponents.createTable(

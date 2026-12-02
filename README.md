@@ -10,6 +10,7 @@ A desktop Blood Bank Management System built with **Java 21 Swing** and **SQLite
 |---|---|
 | Language / runtime | Java 21 |
 | GUI | Java Swing, hand-written components (no GUI builder) |
+| Look & feel | FlatLaf 3.8 (IntelliJ Light), shared design tokens in `Theme` |
 | Database | SQLite via `org.xerial:sqlite-jdbc:3.50.3.0` |
 | Password hashing | jBCrypt `0.4` (cost 12; only the hash is stored) |
 | Logging | `slf4j-nop:2.0.17` to silence SQLite JDBC warnings |
@@ -34,6 +35,15 @@ Swing UI  ->  Service  ->  DAO  ->  SQLite
 - Issuing and approval use SQL transactions with commit/rollback.
 - Inventory is derived from individual `blood_units` rows; there is no stored stock counter.
 - Issuing uses FEFO (first-expiring-first-out) and consumes approved reservations first.
+
+## UI design system
+
+The UI foundation (Phase 1 of `AGENT.md`) is shared across every screen:
+
+- **FlatLaf IntelliJ Light** is installed once from `Main` through `Theme.install()`.
+- **Design tokens** live in `ui/theme/Theme.java`: the `#F5F6F8` / `#20242C` / `#D93644` palette, status colours, fonts, corner radii and control metrics.
+- **Reusable components** live in `ui/components/`: rounded panels, modern buttons, text/password fields, combo boxes, search field, tables, status badges, statistic cards and a themed confirmation dialog.
+- `UIComponents` stays the façade the panels already call, so existing screens adopt the new styling without duplicated code.
 
 ## Project file structure
 
@@ -90,6 +100,19 @@ Blood Bank Management System/
 │       │       │   ├── LoginFrame.java
 │       │       │   ├── MainFrame.java
 │       │       │   ├── UIComponents.java
+│       │       │   ├── theme/
+│       │       │   │   └── Theme.java
+│       │       │   ├── components/
+│       │       │   │   ├── ConfirmDialog.java
+│       │       │   │   ├── ModernButton.java
+│       │       │   │   ├── ModernComboBox.java
+│       │       │   │   ├── ModernPasswordField.java
+│       │       │   │   ├── ModernTable.java
+│       │       │   │   ├── ModernTextField.java
+│       │       │   │   ├── RoundedPanel.java
+│       │       │   │   ├── SearchField.java
+│       │       │   │   ├── StatCard.java
+│       │       │   │   └── StatusBadge.java
 │       │       │   ├── dialogs/
 │       │       │   │   ├── DonationDialog.java
 │       │       │   │   ├── DonationProcessDialog.java

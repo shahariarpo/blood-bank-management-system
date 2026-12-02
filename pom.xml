@@ -34,6 +34,20 @@
             <artifactId>slf4j-nop</artifactId>
             <version>2.0.17</version>
         </dependency>
+
+        <!-- Modern Swing look and feel (IntelliJ Light theme) -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.8</version>
+        </dependency>
+
+        <!-- SVG icon support used by the Lucide-style navigation icons -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf-extras</artifactId>
+            <version>3.8</version>
+        </dependency>
     </dependencies>
 
     <build>

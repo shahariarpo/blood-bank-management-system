@@ -1,0 +1,86 @@
+package com.bloodbank.ui.components;
+
+import com.bloodbank.ui.theme.Theme;
+
+import javax.swing.JPanel;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+
+/**
+ * A panel that paints a rounded, optionally shadowed card surface.
+ * Children are laid out normally; the paint only replaces the background.
+ */
+public class RoundedPanel extends JPanel {
+
+    private int radius;
+    private Color fillColor;
+    private Color borderColor;
+    private boolean shadow;
+
+    public RoundedPanel() {
+        this(Theme.RADIUS);
+    }
+
+    public RoundedPanel(int radius) {
+        this(radius, Theme.CARD, false);
+    }
+
+    public RoundedPanel(int radius, Color fillColor) {
+        this(radius, fillColor, false);
+    }
+
+    public RoundedPanel(int radius, Color fillColor, boolean shadow) {
+        this.radius = radius;
+        this.fillColor = fillColor;
+        this.borderColor = Theme.BORDER;
+        this.shadow = shadow;
+        setOpaque(false);
+    }
+
+    public void setRadius(int radius) {
+        this.radius = radius;
+        repaint();
+    }
+
+    public void setFillColor(Color fillColor) {
+        this.fillColor = fillColor;
+        repaint();
+    }
+
+    public void setBorderColor(Color borderColor) {
+        this.borderColor = borderColor;
+        repaint();
+    }
+
+    public void setShadow(boolean shadow) {
+        this.shadow = shadow;
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON);
+
+        int width = getWidth();
+        int height = getHeight();
+        int arc = Math.max(0, Math.min(radius, Math.min(width, height)));
+
+        if (shadow) {
+            g.setColor(Theme.SHADOW);
+            g.fillRoundRect(1, 3, width - 2, height - 3, arc, arc);
+        }
+
+        g.setColor(fillColor);
+        g.fillRoundRect(0, 0, width - 1, height - 1, arc, arc);
+
+        if (borderColor != null) {
+            g.setColor(borderColor);
+            g.drawRoundRect(0, 0, width - 1, height - 1, arc, arc);
+        }
+        g.dispose();
+    }
+}

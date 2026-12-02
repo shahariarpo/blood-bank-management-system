@@ -1,0 +1,102 @@
+package com.bloodbank.ui.components;
+
+import com.bloodbank.ui.theme.Theme;
+
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+
+/**
+ * Read-only table with the shared header, row striping and selection styling.
+ * The model stays a {@link DefaultTableModel} so existing panels can keep
+ * replacing rows through {@code getModel()}.
+ */
+public class ModernTable extends JTable {
+
+    public ModernTable(String[] columnNames) {
+        super(new DefaultTableModel(columnNames, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
+
+        setRowHeight(Theme.TABLE_ROW_HEIGHT);
+        setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        setFillsViewportHeight(true);
+        setShowGrid(false);
+        setIntercellSpacing(new Dimension(0, 0));
+        setFont(Theme.font(Font.PLAIN, 13));
+        setBackground(Theme.CARD);
+        setForeground(Theme.TEXT);
+        setSelectionBackground(Theme.ACCENT_SOFT);
+        setSelectionForeground(Theme.TEXT);
+        setBorder(BorderFactory.createEmptyBorder());
+
+        JTableHeader header = getTableHeader();
+        header.setReorderingAllowed(false);
+        header.setFont(Theme.font(Font.BOLD, 12));
+        header.setBackground(Theme.HEADER_BACKGROUND);
+        header.setForeground(Theme.TEXT_MUTED);
+        header.setPreferredSize(new Dimension(0, 38));
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER));
+        header.setDefaultRenderer(new HeaderRenderer());
+
+        setDefaultRenderer(Object.class, new RowRenderer());
+    }
+
+    @Override
+    public DefaultTableModel getModel() {
+        return (DefaultTableModel) super.getModel();
+    }
+
+    /** Applies pixel widths in column order; extra values are ignored. */
+    public void setColumnWidths(int... widths) {
+        for (int column = 0; column < widths.length && column < getColumnCount(); column++) {
+            getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
+        }
+    }
+
+    private static final class HeaderRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel label = (JLabel) super.getTableCellRendererComponent(
+                    table, value, false, false, row, column);
+            label.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+            label.setFont(Theme.font(Font.BOLD, 12));
+            label.setForeground(Theme.TEXT_MUTED);
+            label.setBackground(Theme.HEADER_BACKGROUND);
+            label.setHorizontalAlignment(SwingConstants.LEFT);
+            label.setOpaque(true);
+            return label;
+        }
+    }
+
+    private static final class RowRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel label = (JLabel) super.getTableCellRendererComponent(
+                    table, value, isSelected, false, row, column);
+            label.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+            label.setFont(Theme.font(Font.PLAIN, 13));
+            if (isSelected) {
+                label.setBackground(Theme.ACCENT_SOFT);
+            } else {
+                label.setBackground(row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE);
+            }
+            label.setForeground(Theme.TEXT);
+            label.setOpaque(true);
+            return label;
+        }
+    }
+}

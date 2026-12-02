@@ -22,12 +22,12 @@ import com.bloodbank.service.ReportService;
 import com.bloodbank.service.RequestService;
 import com.bloodbank.service.ReservationService;
 import com.bloodbank.ui.LoginFrame;
+import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.BloodCompatibility;
 import com.bloodbank.util.Validators;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,7 +96,7 @@ public class Main {
                 return;
             }
 
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            Theme.install();
             SwingUtilities.invokeLater(() -> {
                 if (created) {
                     JOptionPane.showMessageDialog(null,

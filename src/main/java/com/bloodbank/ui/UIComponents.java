@@ -1,5 +1,11 @@
 package com.bloodbank.ui;
 
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernTable;
+import com.bloodbank.ui.components.RoundedPanel;
+import com.bloodbank.ui.components.StatCard;
+import com.bloodbank.ui.theme.Theme;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -7,27 +13,30 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
-import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 
 /**
- * Small factory methods for the Swing widgets used across panels.
- * Reusing these keeps spacing, colours and fonts consistent.
+ * Shared factory methods for the Swing widgets used across panels.
+ *
+ * <p>This class is a thin façade over {@link Theme} and the reusable components
+ * in {@code com.bloodbank.ui.components}, so existing screens automatically pick
+ * up the design system without duplicating styling code.</p>
  */
 public final class UIComponents {
 
-    public static final Color RED = new Color(183, 28, 28);
-    public static final Color DARK = new Color(31, 41, 51);
-    public static final Color LIGHT_GREY = new Color(245, 246, 248);
-    public static final Color BORDER = new Color(220, 224, 229);
-    public static final Color MUTED = new Color(105, 112, 121);
+    public static final Color RED = Theme.ACCENT;
+    public static final Color DARK = Theme.SIDEBAR;
+    public static final Color LIGHT_GREY = Theme.BACKGROUND;
+    public static final Color BORDER = Theme.BORDER;
+    public static final Color MUTED = Theme.TEXT_MUTED;
 
     private UIComponents() {
         // Utility class - no instances.
@@ -41,22 +50,22 @@ public final class UIComponents {
 
     public static JLabel createTitle(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 23));
-        label.setForeground(DARK);
+        label.setFont(Theme.font(Font.BOLD, 23));
+        label.setForeground(Theme.TEXT);
         return label;
     }
 
     public static JLabel createSectionTitle(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
-        label.setForeground(DARK);
+        label.setFont(Theme.font(Font.BOLD, 15));
+        label.setForeground(Theme.TEXT);
         return label;
     }
 
     public static JLabel createSubtitle(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
-        label.setForeground(MUTED);
+        label.setFont(Theme.font(Font.PLAIN, 13));
+        label.setForeground(Theme.TEXT_MUTED);
         return label;
     }
 
@@ -64,8 +73,10 @@ public final class UIComponents {
     public static JPanel createPageHeader(String title, String subtitle) {
         JPanel header = new JPanel();
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-        header.setBackground(Color.WHITE);
-        header.setBorder(BorderFactory.createEmptyBorder(22, 28, 16, 28));
+        header.setBackground(Theme.CARD);
+        header.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(22, 28, 16, 28)));
 
         JLabel titleLabel = createTitle(title);
         titleLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
@@ -79,27 +90,14 @@ public final class UIComponents {
     }
 
     public static JButton createPrimaryButton(String text) {
-        JButton button = new JButton(text);
-        button.setBackground(RED);
-        button.setForeground(Color.WHITE);
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setOpaque(true);
-        button.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
-        button.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
-        return button;
+        return new ModernButton(text, ModernButton.Variant.PRIMARY);
     }
 
     /** Full-width button for the dark sidebar; highlight it by changing its background. */
     public static JButton createSidebarButton(String text) {
-        JButton button = new JButton(text);
+        ModernButton button = new ModernButton(text, ModernButton.Variant.NAV);
         button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setBackground(DARK);
-        button.setForeground(new Color(226, 232, 240));
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setOpaque(true);
-        button.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        button.setFont(Theme.font(Font.PLAIN, 14));
         button.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
         button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         button.setAlignmentX(JComponent.LEFT_ALIGNMENT);
@@ -111,78 +109,44 @@ public final class UIComponents {
         return new StatCard(label, value, valueColor);
     }
 
-    /** A stat card whose value can be replaced after a background load. */
-    public static final class StatCard extends JPanel {
-        private final JLabel valueField;
-        private final Color valueColor;
-
-        private StatCard(String label, String value, Color valueColor) {
-            super(new BorderLayout());
-            this.valueColor = valueColor;
-            setBackground(Color.WHITE);
-            setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(BORDER),
-                    BorderFactory.createEmptyBorder(16, 18, 16, 18)));
-
-            JLabel labelField = createSubtitle(label);
-            valueField = new JLabel(value, SwingConstants.LEFT);
-            valueField.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 26));
-            valueField.setForeground(valueColor);
-
-            JPanel stack = createPanel(Color.WHITE);
-            stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
-            labelField.setAlignmentX(JComponent.LEFT_ALIGNMENT);
-            valueField.setAlignmentX(JComponent.LEFT_ALIGNMENT);
-            stack.add(labelField);
-            stack.add(Box.createVerticalStrut(8));
-            stack.add(valueField);
-            add(stack, BorderLayout.CENTER);
-        }
-
-        public void setValue(String value) {
-            valueField.setText(value);
-            valueField.setForeground(valueColor);
-        }
-    }
-
-    /** White panel with a heading and any content component inside it. */
+    /** White card with a heading and any content component inside it. */
     public static JPanel createSection(String title, JComponent content) {
-        JPanel section = createPanel(Color.WHITE);
+        RoundedPanel section = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
         section.setLayout(new BorderLayout(0, 10));
-        section.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
-                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
+        section.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
         section.add(createSectionTitle(title), BorderLayout.NORTH);
         section.add(content, BorderLayout.CENTER);
+
+        if (content instanceof JScrollPane scrollPane) {
+            scrollPane.setBorder(BorderFactory.createEmptyBorder());
+            scrollPane.getViewport().setBackground(Theme.CARD);
+            scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        }
         return section;
     }
 
     /** Read-only table with a fixed header. */
     public static JTable createTable(String[] columnNames) {
-        DefaultTableModel model = new DefaultTableModel(columnNames, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        JTable table = new JTable(model);
-        table.setRowHeight(28);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setFillsViewportHeight(true);
-        table.getTableHeader().setReorderingAllowed(false);
-        return table;
+        return new ModernTable(columnNames);
     }
 
-    /** Centred "coming later" message used by panels not yet implemented. */
+    /** Borderless scroll pane used for tables and long content. */
+    public static JScrollPane createScrollPane(JComponent content) {
+        JScrollPane scrollPane = new JScrollPane(content);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.getViewport().setBackground(Theme.CARD);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        return scrollPane;
+    }
+
+    /** Centred empty-state message used by panels with no records. */
     public static JPanel createPlaceholder(String title, String message) {
         JPanel wrapper = createPanel(LIGHT_GREY);
-        wrapper.setLayout(new java.awt.GridBagLayout());
+        wrapper.setLayout(new GridBagLayout());
 
-        JPanel box = createPanel(Color.WHITE);
+        RoundedPanel box = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        box.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
-                BorderFactory.createEmptyBorder(32, 40, 32, 40)));
+        box.setBorder(BorderFactory.createEmptyBorder(32, 40, 32, 40));
 
         JLabel heading = createSectionTitle(title);
         heading.setAlignmentX(JComponent.CENTER_ALIGNMENT);
