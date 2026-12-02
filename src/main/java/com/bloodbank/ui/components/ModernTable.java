@@ -13,6 +13,8 @@ import javax.swing.table.JTableHeader;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 /**
  * Read-only table with the shared header, row striping and selection styling.
@@ -20,6 +22,8 @@ import java.awt.Font;
  * replacing rows through {@code getModel()}.
  */
 public class ModernTable extends JTable {
+
+    private int hoverRow = -1;
 
     public ModernTable(String[] columnNames) {
         super(new DefaultTableModel(columnNames, 0) {
@@ -51,6 +55,33 @@ public class ModernTable extends JTable {
         header.setDefaultRenderer(new HeaderRenderer());
 
         setDefaultRenderer(Object.class, new RowRenderer());
+
+        MouseAdapter hover = new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent event) {
+                updateHoverRow(rowAtPoint(event.getPoint()));
+            }
+
+            @Override
+            public void mouseExited(MouseEvent event) {
+                updateHoverRow(-1);
+            }
+        };
+        addMouseMotionListener(hover);
+        addMouseListener(hover);
+    }
+
+    private void updateHoverRow(int row) {
+        if (row == hoverRow) {
+            return;
+        }
+        hoverRow = row;
+        repaint();
+    }
+
+    /** True while the pointer is over {@code row}; renderers use it for the hover fill. */
+    public boolean isRowHovered(int row) {
+        return row == hoverRow;
     }
 
     @Override
@@ -86,7 +117,7 @@ public class ModernTable extends JTable {
         }
     }
 
-    private static final class RowRenderer extends DefaultTableCellRenderer {
+    private final class RowRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                 boolean isSelected, boolean hasFocus, int row, int column) {
@@ -96,6 +127,8 @@ public class ModernTable extends JTable {
             label.setFont(Theme.font(Font.PLAIN, 13));
             if (isSelected) {
                 label.setBackground(Theme.ACCENT_SOFT);
+            } else if (row == hoverRow) {
+                label.setBackground(Theme.ROW_HOVER);
             } else {
                 label.setBackground(row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE);
             }

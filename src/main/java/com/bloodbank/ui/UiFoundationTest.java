@@ -245,6 +245,28 @@ public final class UiFoundationTest {
                 table, "EXPIRED", false, false, 0, 1);
         check("Status column renderer produces a component", cell != null);
         check("Status column renderer paints a pill", countOpaque(paint(cell, 160, 36)) > 0);
+
+        table.getModel().addRow(new Object[]{"1", "PENDING"});
+        table.getModel().addRow(new Object[]{"2", "ISSUED"});
+        table.setSize(320, 100);
+        table.doLayout();
+        java.awt.Rectangle first = table.getCellRect(0, 0, true);
+        table.dispatchEvent(new java.awt.event.MouseEvent(table,
+                java.awt.event.MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0,
+                first.x + 2, first.y + 2, 0, false));
+        check("Pointer tracks the hovered row", table.isRowHovered(0));
+        Component hoverCell = table.getCellRenderer(0, 0).getTableCellRendererComponent(
+                table, "1", false, false, 0, 0);
+        check("Hovered row uses the hover fill",
+                Theme.ROW_HOVER.equals(hoverCell.getBackground()));
+        Component hoverStatus = table.getCellRenderer(0, 1).getTableCellRendererComponent(
+                table, "PENDING", false, false, 0, 1);
+        check("Hovered status cell keeps the hover fill",
+                Theme.ROW_HOVER.equals(hoverStatus.getBackground()));
+        table.dispatchEvent(new java.awt.event.MouseEvent(table,
+                java.awt.event.MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1, 0,
+                false));
+        check("Leaving the table clears the hover row", !table.isRowHovered(0));
     }
 
     private static void checkIcons() {

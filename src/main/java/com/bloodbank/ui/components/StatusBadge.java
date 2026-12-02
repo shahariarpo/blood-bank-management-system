@@ -156,9 +156,12 @@ public class StatusBadge extends JLabel {
                     boolean isSelected, boolean hasFocus, int row, int column) {
                 String text = value == null ? "" : value.toString().trim();
                 badge.apply(humanize(text), toneFor(text));
+                boolean hovered = table instanceof ModernTable modern && modern.isRowHovered(row);
                 panel.setBackground(isSelected
                         ? Theme.ACCENT_SOFT
-                        : (row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE));
+                        : hovered
+                                ? Theme.ROW_HOVER
+                                : (row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE));
                 return panel;
             }
         };
