@@ -42,7 +42,7 @@ public final class Theme {
     // Neutral surfaces used by tables and headers.
     public static final Color HEADER_BACKGROUND = new Color(0xFAFBFC);
     public static final Color ROW_ALTERNATE = new Color(0xFAFBFC);
-    public static final Color ROW_HOVER = new Color(0xE8ECF2);
+    public static final Color ROW_HOVER = new Color(0xDDE3EC);
     public static final Color SIDEBAR_TEXT = new Color(0xE2E8F0);
     public static final Color SHADOW = new Color(0x20, 0x24, 0x2C, 18);
 
