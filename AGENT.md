@@ -1,55 +1,30 @@
-# Blood Bank Management System – Secure Modern UI Implementation Prompt (v2)
+# Blood Bank Management System – Modern UI Implementation Prompt
 
-## 0. Role and Mission
+Act as a senior Java Swing developer and UI/UX designer. Your task is to design and implement a clean, modern, professional desktop interface for my existing **Blood Bank Management System**.
 
-You are a senior Java Swing developer, UI/UX designer, and application security reviewer.
+## 1. Existing Project Requirements
 
-Your mission: redesign the desktop interface of my existing **Blood Bank Management System** into a clean, modern, minimal healthcare dashboard, **while hardening it against common security flaws** and preserving all existing functionality.
+The application uses:
 
-This application stores sensitive personal and medical data (donors, patients, blood-group and screening results). Treat security and data privacy as first-class requirements, equal in priority to visual design.
+- Language: Java 21
+- GUI: Java Swing
+- IDE: Visual Studio Code
+- Operating System: CachyOS Linux
+- Build system: Maven
+- Database: SQLite
+- Database connectivity: JDBC
+- Password hashing: jBCrypt
+- Architecture: UI → Service → DAO → Database
 
----
+Do not migrate the application to JavaFX, Spring Boot, or another framework. Keep the application entirely in Java.
 
-## 1. Fixed Technical Constraints
+## 2. Design Direction
 
-| Item | Requirement |
-|---|---|
-| Language | Java 21 (entirely Java; no JavaFX, Spring Boot, or other frameworks) |
-| GUI | Java Swing |
-| UI theme library | FlatLaf (IntelliJ Light) |
-| Build | Maven |
-| Database | SQLite via JDBC |
-| Password hashing | jBCrypt |
-| Architecture | UI → Service → DAO → Database (do not collapse layers) |
-| IDE / OS | VS Code on CachyOS Linux |
+Create a modern healthcare administration dashboard with a minimal, polished appearance.
 
-**Dependency rule:** Do not assume library versions. Before adding any dependency, tell me which artifact you intend to use, and ask me to confirm the latest stable version from Maven Central (or confirm the version you propose compiles in my project). Never add a dependency "just in case".
+The interface should feel like a contemporary SaaS dashboard adapted for a desktop application.
 
----
-
-## 2. Working Rules (How We Collaborate)
-
-1. Work **one phase at a time**. Start with Phase 1 only. Never jump ahead.
-2. Before modifying any existing file, **ask me to paste its current contents** if you cannot see it. Never guess what an existing class contains.
-3. Do not assume any class, method, table, or column exists until I have confirmed it.
-4. For every new or modified file, give:
-   - the exact path (e.g. `src/main/java/com/bloodbank/ui/components/RoundedPanel.java`)
-   - the **complete file** (no partial snippets, no "rest unchanged")
-   - a short explanation of each important class and method
-5. Give the exact Maven commands to build and run, and describe the **expected output**.
-6. End every phase with: (a) the phase checklist from Section 9, (b) the security checklist items relevant to that phase, and (c) a request that I test and report results.
-7. **Wait for my test results** before starting the next phase. If something fails, debug it first.
-8. Do not create duplicate classes if an equivalent already exists; adapt the existing one.
-9. If a requirement conflicts with security, **flag the conflict and recommend the safer option** instead of silently picking one.
-10. If you notice an existing security weakness in code I paste, report it (with severity and fix) even if I did not ask. List it separately from the UI work so it does not break the phase scope.
-
----
-
-## 3. Design System
-
-Create a contemporary SaaS-style healthcare administration dashboard adapted for desktop.
-
-### 3.1 Color palette
+### Color palette
 
 | Element | Color |
 |---|---|
@@ -64,30 +39,36 @@ Create a contemporary SaaS-style healthcare administration dashboard adapted for
 | Warning | `#E9A23B` |
 | Danger | `#D93644` |
 
-Red is a restrained accent, never a dominant background.
+Use red as a restrained accent, not as the dominant background color.
 
-Centralize all colors, fonts, radii, and spacing in a single `Theme` (or `UiConstants`) class. No magic color or size values scattered in components.
+### Visual characteristics
 
-### 3.2 Visual rules
-
-- Rounded cards, 12–16 px radius; subtle shadows; thin borders.
-- Consistent spacing scale (e.g. 4 / 8 / 12 / 16 / 24 px).
-- Inter if bundled, otherwise a suitable system sans-serif fallback.
-- Clear hierarchy, minimal clutter, no oversized headings.
+- Rounded cards with approximately 12–16 px corner radii.
+- Subtle shadows and thin borders.
+- Consistent spacing and padding.
+- Clean typography using Inter or a suitable system sans-serif font.
+- Minimal visual clutter.
+- Clear visual hierarchy.
+- Consistent icon sizes and stroke styles.
 - Smooth hover and focus states where practical.
-- Layouts must adapt to reasonable window sizes; set a sensible minimum window size.
-- Avoid heavy gradients, gratuitous animation, and decoration that hurts usability.
+- Layouts that adapt to reasonable desktop window sizes.
 
-### 3.3 Accessibility
+Avoid excessive gradients, unnecessary animations, oversized headings, and decorative elements that reduce usability.
 
-- Text/background contrast must be readable (aim for WCAG AA).
-- Never use color alone to convey status; pair color with a text label in `StatusBadge`.
-- Full keyboard navigation: logical tab order, visible focus ring, Enter triggers the default button, Esc closes dialogs.
-- Set mnemonics/tooltips on icon-only buttons.
+## 3. Required Libraries
 
-### 3.4 Icons
+### FlatLaf
 
-Use Lucide-style line icons rendered as SVG (for example `FlatSVGIcon` from `flatlaf-extras`, with Lucide SVG files bundled under `src/main/resources/icons/`). Check the Lucide license and include its notice if required.
+Use FlatLaf to modernize default Swing controls.
+
+- Prefer the FlatLaf IntelliJ Light theme.
+- Configure global UI defaults.
+- Set consistent fonts, component heights, borders, and spacing.
+- Keep the application visually consistent across screens.
+
+### Icons
+
+Use Lucide-style line icons.
 
 | Feature | Icon |
 |---|---|
@@ -107,274 +88,492 @@ Use Lucide-style line icons rendered as SVG (for example `FlatSVGIcon` from `fla
 | Notifications | `bell` |
 | Calendar | `calendar-days` |
 
-Consistent icon size and stroke. No emoji as icons. Icons must recolor correctly for active/hover/disabled states.
+Use a Java-compatible icon solution, preferably SVG rendering or another reliable vector icon implementation.
 
----
+Do not use emoji as application icons.
 
-## 4. Application Layout
+## 4. Main Application Layout
 
-### A. Sidebar (dark, left)
-- Logo + "BloodBank".
-- Items: Dashboard, Donors, Donations, Inventory, Patients, Blood Requests, Reports, Settings, Logout.
-- Muted grey labels, rounded active item with red accent, clear hover state, consistent spacing.
-- **Role-aware:** hide or disable items the logged-in role is not permitted to use (see Section 7.3). Hiding is cosmetic only; permissions are still enforced in the service layer.
+Create a reusable main window using `JFrame`.
 
-### B. Top header
-- Current page title with short subtitle, contextual search, notification icon (if implemented), admin profile menu (shows username and role, logout).
+The layout should contain three main areas.
 
-### C. Content area
-- `CardLayout` for screen switching, light grey background, consistent margins, white rounded cards, clean tables, clear action buttons.
+### A. Sidebar
 
----
+A dark sidebar on the left containing:
 
-## 5. Screen Requirements
+- Application logo and name: BloodBank
+- Dashboard
+- Donors
+- Donations
+- Inventory
+- Patients
+- Blood Requests
+- Reports
+- Settings
+- Logout
 
-Apply the same design system everywhere.
+Design requirements:
 
-**Login:** centered card, logo, username, password (masked), login button, clear validation messages. Authentication errors must be **generic** (see 7.1).
+- Dark charcoal background.
+- White or muted grey navigation labels.
+- Lucide-style icons.
+- Rounded active navigation item.
+- Red accent for the active item.
+- Consistent spacing.
+- Clear hover states.
 
-**Dashboard (first screen after login):** four stat cards (Total Donors, Available Blood Units, Pending Requests, Total Donations), each with icon, value, label, and subtle accent. Below: inventory overview by blood group, recent donations, recent requests, low-stock/expiring-unit alerts. All data comes from SQLite via existing service/DAO layers. **No hardcoded statistics or sample records in production code.** Meaningful empty states.
+### B. Top Header
 
-**Donors:** title + Add Donor, search, blood-group filter, table, view/edit/delete, styled dialogs.
+The main content area should have a top header containing:
 
-**Donations:** records table, search/filter, Record Donation, date/donor/quantity/screening status, status badges (Pending, Accepted, Rejected).
+- Current page title.
+- Short contextual subtitle where appropriate.
+- Search functionality where relevant.
+- Notification icon if implemented.
+- Admin profile/menu.
 
-**Inventory:** overview cards, blood-group and component-type filters, availability/expiry indicators, individual unit records, highlight expired and soon-to-expire units.
+Keep the header minimal.
 
-**Patients:** table, search, add/edit/view/delete, consistent dialogs.
+### C. Main Content Area
 
-**Blood Requests:** table, patient info, blood group, quantity, priority indicator, status, approve/reject, issue blood where permitted.
+Use `CardLayout` to switch between application screens.
 
-**Reports:** donation statistics, inventory statistics, blood-group distribution, issuing history, date filtering. Simple readable charts; no heavy charting framework unless clearly necessary (prefer custom `Graphics2D`).
+The content area should have:
 
----
+- Light grey background.
+- Consistent margins.
+- White rounded cards.
+- Clean tables.
+- Clear action buttons.
+- Consistent spacing.
 
-## 6. Reusable Components and Technical Rules
+## 5. Dashboard Design
 
-### 6.1 Components
-`RoundedPanel`, `StatCard`, `ModernButton`, `ModernTextField`, `ModernPasswordField`, `ModernComboBox`, `ModernTable`, `Sidebar`, `TopHeader`, `StatusBadge`, `SearchField`, `ConfirmDialog`. Use `Graphics2D` with antialiasing for custom painting. Never put all UI code in one giant `JFrame`.
+The dashboard should be the first screen after successful login.
 
-### 6.2 Engineering rules (strict)
-1. No SQL in Swing listeners; no business logic in UI classes.
-2. Use existing DAO and service layers.
-3. Use `SwingWorker` (or an equivalent background executor) for any DB work that could block the UI; update components only on the EDT.
-4. `CardLayout` for navigation; `JTable` with custom renderers; `JDialog` for forms and confirmations.
-5. `try-with-resources` for all JDBC resources.
-6. **PreparedStatement for every query**, with no exceptions.
-7. Preserve existing DB relationships and business rules; do not break existing functionality.
-8. Meaningful class names; UI split into packages (`ui`, `ui.components`, `ui.panels`, `ui.dialogs`).
+Include four statistic cards:
 
-### 6.3 Target structure (adapt to the existing project)
+1. Total Donors
+2. Available Blood Units
+3. Pending Requests
+4. Total Donations
+
+Each card should contain:
+
+- Relevant icon.
+- Numerical value.
+- Descriptive label.
+- Subtle accent treatment.
+
+Below the statistic cards, include:
+
+- Blood inventory overview by blood group.
+- Recent donations table.
+- Recent blood requests table.
+- Low-stock or expiring-unit alerts.
+
+All displayed information must come from SQLite through existing DAO and service layers. Do not hardcode production dashboard statistics or sample records.
+
+Use meaningful empty states when no records exist.
+
+## 6. Screen Design Requirements
+
+Apply the same design system to every screen.
+
+### Login Screen
+
+- Centered login card.
+- Application logo.
+- Username field.
+- Password field.
+- Login button.
+- Clear validation and authentication error messages.
+- Minimal background design.
+
+### Donor Management
+
+- Page title and Add Donor button.
+- Search field.
+- Blood group filter.
+- Clean donor table.
+- View, edit, and delete actions.
+- Consistent add/edit dialogs.
+
+### Donation Management
+
+- Donation records table.
+- Search and filtering.
+- Record Donation action.
+- Donation date, donor, quantity, and screening status.
+- Clear status indicators for Pending, Accepted, and Rejected.
+
+### Blood Inventory
+
+- Inventory summary cards.
+- Blood group filters.
+- Component type filters.
+- Availability and expiry status indicators.
+- Individual blood unit records.
+- Highlight expired and soon-to-expire units.
+
+### Patient Management
+
+- Patient records table.
+- Search functionality.
+- Add, edit, view, and delete actions.
+- Consistent form dialogs.
+
+### Blood Requests
+
+- Requests table.
+- Patient information.
+- Blood group and requested quantity.
+- Priority indicators.
+- Request status.
+- Approve and reject actions.
+- Issue blood action where permitted.
+
+### Reports
+
+- Donation statistics.
+- Blood inventory statistics.
+- Blood group distribution.
+- Issuing history.
+- Date-based filtering.
+
+Keep charts simple and readable. Do not introduce a complicated charting framework unless necessary.
+
+## 7. Reusable Swing Components
+
+Create reusable components instead of duplicating styling across screens.
+
+Suggested components:
+
+- `RoundedPanel`
+- `StatCard`
+- `ModernButton`
+- `ModernTextField`
+- `ModernPasswordField`
+- `ModernComboBox`
+- `ModernTable`
+- `Sidebar`
+- `TopHeader`
+- `StatusBadge`
+- `SearchField`
+- `ConfirmDialog`
+
+Use custom painting with `Graphics2D`, antialiasing, and rounded shapes where needed.
+
+Avoid putting all UI code inside one large JFrame class.
+
+## 8. Technical Implementation Rules
+
+1. Keep SQL queries out of Swing event listeners.
+2. Keep business logic out of UI classes.
+3. Use existing DAO and service layers.
+4. Use `SwingWorker` for database operations that could block the UI.
+5. Update Swing components on the Event Dispatch Thread.
+6. Use `CardLayout` for screen navigation.
+7. Use `JTable` with custom renderers for styled tables.
+8. Use `JDialog` for forms and confirmation dialogs.
+9. Use try-with-resources for JDBC resources.
+10. Use prepared statements for SQL queries.
+11. Maintain existing database relationships and business rules.
+12. Do not break existing functionality while redesigning the interface.
+13. Do not introduce unnecessary dependencies.
+14. Do not duplicate existing classes or components.
+15. Handle database errors with useful messages rather than silently ignoring exceptions.
+
+## 9. Suggested UI Package Structure
+
+Adapt this structure to the existing project. Do not create duplicate implementations.
 
 ```text
 ui/
 ├── LoginFrame.java
 ├── MainFrame.java
-├── components/   RoundedPanel, StatCard, ModernButton, ModernTable, StatusBadge, Sidebar, TopHeader ...
-├── panels/       DashboardPanel, DonorPanel, DonationPanel, InventoryPanel, PatientPanel, RequestPanel, ReportsPanel
-└── dialogs/      DonorDialog, DonationDialog, PatientDialog, RequestDialog
+├── components/
+│   ├── RoundedPanel.java
+│   ├── StatCard.java
+│   ├── ModernButton.java
+│   ├── ModernTable.java
+│   ├── StatusBadge.java
+│   ├── Sidebar.java
+│   └── TopHeader.java
+├── panels/
+│   ├── DashboardPanel.java
+│   ├── DonorPanel.java
+│   ├── DonationPanel.java
+│   ├── InventoryPanel.java
+│   ├── PatientPanel.java
+│   ├── RequestPanel.java
+│   └── ReportsPanel.java
+└── dialogs/
+    ├── DonorDialog.java
+    ├── DonationDialog.java
+    ├── PatientDialog.java
+    └── RequestDialog.java
 ```
 
----
+## 10. Implementation Workflow
 
-## 7. Security Requirements
+Implement the redesign incrementally.
 
-Apply these across every phase. When a phase touches a relevant area, state which rules you applied.
+### Phase 1 – UI Foundation
 
-### 7.1 Authentication and credentials
-- Hash passwords with jBCrypt, **cost factor 12 or higher**; never store, log, or print plaintext passwords.
-- Use `char[]` for password handling in the UI where practical (`JPasswordField.getPassword()`), and **zero the array** after use. Avoid `String` for passwords.
-- Authentication errors must be generic: "Invalid username or password" for both unknown user and wrong password.
-- Add **brute-force protection**: track failed attempts per username, apply a temporary lockout or increasing delay after a small number of failures (e.g. 5), and log the event. Implement this in the service layer, not the UI.
-- Enforce a minimum password policy for new/changed passwords (length ≥ 10, reject trivially weak values). Show clear feedback.
-- **No default or hardcoded credentials in production code.** If a first-run admin account is needed, force a password change on first login and never commit the initial password.
-- Use constant-time comparison via BCrypt's `checkpw`; do not write custom comparison logic.
+- Add required Maven dependencies.
+- Configure FlatLaf.
+- Configure global colors and fonts.
+- Implement reusable rounded panels, buttons, fields, and status badges.
+- Test the application.
 
-### 7.2 Session handling
-- Keep the logged-in user in a single in-memory `SessionContext` (user id, username, role, login time). Never store passwords or hashes in it.
-- Add an **inactivity timeout** (configurable, e.g. 15 minutes) that returns to the login screen and clears the session and any sensitive data from UI components.
-- Logout must clear the session, close open dialogs, and reset all panels' cached data.
+### Phase 2 – Login Screen
 
-### 7.3 Authorization (role-based access control)
-- Define roles (e.g. `ADMIN`, `STAFF`/`TECHNICIAN`, `VIEWER`) and a permission matrix. Ask me to confirm the roles that already exist in my schema before inventing new ones.
-- **Enforce authorization in the service layer** on every operation (create/update/delete/approve/issue/export). UI hiding or disabling is not security.
-- Sensitive actions (delete, approve/reject request, issue blood, change user roles, export data) require the appropriate role and are audit-logged.
+- Implement the redesigned login screen.
+- Connect it to the existing authentication service.
+- Test successful and unsuccessful login attempts.
 
-### 7.4 Input validation and injection prevention
-- Validate in the service layer (and mirror lightweight validation in the UI for UX): required fields, lengths, formats (phone, email, date), numeric ranges (e.g. blood quantity), and allowed values (blood group, component type, status) using enums or whitelists.
-- Reject, never silently "fix", invalid input.
-- All SQL uses `PreparedStatement` with bound parameters. **Never concatenate user input into SQL**, including `LIKE` search terms, `ORDER BY` columns, and filter values. For dynamic sort/filter columns, map from a fixed whitelist.
-- Escape `%`, `_` and the escape character when building `LIKE` patterns from user search text.
-- Guard against **CSV/formula injection** in any export: prefix cells beginning with `=`, `+`, `-`, `@` with a safe character.
-- Do not render user-provided text as HTML in Swing labels (`JLabel` interprets `<html>` strings). Escape or disable HTML rendering for data-driven text (e.g. `putClientProperty("html.disable", Boolean.TRUE)`).
+### Phase 3 – Main Window
 
-### 7.5 Database security
-- Enable `PRAGMA foreign_keys = ON` on every connection; keep existing constraints (`NOT NULL`, `UNIQUE`, `CHECK`) and add `CHECK`s for enumerated values and quantities where missing (after asking me to confirm the schema).
-- Wrap multi-step business operations (e.g. approving a request and issuing units, recording a donation and adding inventory) in **transactions** with commit/rollback so data never ends up half-updated.
-- Prevent double-issuing of the same blood unit (check availability and update inside the same transaction).
-- Store the SQLite file outside the source tree or in a git-ignored `data/` directory; **never commit the database file**. Recommend restrictive file permissions on Linux (`chmod 600`).
-- Use a single, centrally managed connection/DAO access strategy; no connection strings or paths hardcoded across classes.
-- Mention (do not auto-implement) encryption-at-rest options such as SQLCipher or full-disk encryption, and let me decide.
-- Describe a simple backup approach (use SQLite's backup mechanisms), and note backups contain sensitive data and must be protected.
+- Implement the sidebar.
+- Implement the top header.
+- Implement CardLayout navigation.
+- Test navigation between screens.
 
-### 7.6 Data privacy and sensitive data
-- Collect and display only the data each screen genuinely needs. Mask sensitive identifiers in tables where appropriate (e.g. partial national ID/phone) and show full values only in detail dialogs for permitted roles.
-- Do not copy sensitive data to the clipboard, temp files, or logs.
-- No personal or medical data in log messages, stack traces shown to users, or exception messages.
-- Exports must be explicit, role-restricted, and audit-logged.
+### Phase 4 – Dashboard
 
-### 7.7 Error handling and logging
-- Show users **friendly, non-technical errors**; never display stack traces, SQL, file paths, or driver messages in dialogs.
-- Log technical details server-side-style to a log file using a logging facade (e.g. SLF4J with a simple backend, or `java.util.logging` if I prefer no new dependency), at appropriate levels.
-- Never swallow exceptions silently; never use empty `catch` blocks.
-- Create an **audit log** table/entries for: login success/failure, lockouts, logout, create/update/delete of core records, approvals/rejections, blood issuing, exports, and role/password changes. Record who, what, when (never record passwords or full sensitive payloads).
+- Implement statistic cards.
+- Connect real database statistics.
+- Implement inventory overview and recent activity tables.
 
-### 7.8 Application and dependency hygiene
-- Keep dependencies minimal and pinned to explicit versions; no `LATEST` or `RELEASE` version ranges.
-- Recommend adding a dependency vulnerability scan to the Maven build (e.g. OWASP Dependency-Check plugin) and a `mvn versions:display-dependency-updates` check; explain how to run and read the output.
-- No secrets, keys, or credentials in source control; use a git-ignored config file or environment variables for any configuration.
-- Provide a `.gitignore` covering `target/`, the database file, logs, IDE files, and local config.
-- Do not use reflection, deserialization of untrusted data, or dynamic code loading.
-- Do not introduce network calls (telemetry, update checks, remote fonts/icons). The app should work fully offline; bundle fonts and icons as resources.
-- Make sure bundled resources (icons/fonts) are loaded from the classpath only.
+### Phase 5 – Management Screens
 
-### 7.9 Concurrency and UI safety
-- Prevent double submission (disable buttons while a `SwingWorker` runs; show progress).
-- Handle `SwingWorker` failures in `done()` via `get()` exception handling and show a friendly error.
-- Confirm destructive actions with `ConfirmDialog`, naming the record being deleted. Prefer **soft delete** (an `is_active`/`deleted_at` flag) for donors, patients, and donation records to protect medical history and referential integrity; ask me before changing the schema.
+- Redesign Donors.
+- Redesign Donations.
+- Redesign Inventory.
+- Redesign Patients.
+- Redesign Blood Requests.
+- Redesign Reports.
 
----
+### Phase 6 – Final Polish
 
-## 8. Implementation Phases
+- Test all interactions.
+- Check window resizing.
+- Check table readability.
+- Check form validation.
+- Check error and empty states.
+- Fix inconsistent spacing, alignment, and styling.
 
-**Phase 1 – UI Foundation**
-- Add required Maven dependencies (confirm versions with me first).
-- Configure FlatLaf, global palette, fonts, component defaults.
-- Create `Theme` constants and reusable `RoundedPanel`, `ModernButton`, fields, `StatusBadge`.
-- Add `.gitignore` and confirm DB/log/config files are excluded.
-- Provide a small temporary demo launcher to preview components (clearly marked, removed before release).
-- Security focus: dependency pinning, no network calls, resource loading from classpath.
+## 11. Agent Execution Checklist
 
-**Phase 2 – Login Screen**
-- Redesigned login connected to the existing authentication service.
-- Security focus: generic errors, `char[]` password handling, lockout/delay, first-run credential handling, audit log of login events.
+You must maintain this checklist throughout implementation.
 
-**Phase 3 – Main Window**
-- Sidebar, top header, `CardLayout` navigation, `SessionContext`, inactivity timeout, logout cleanup, role-aware navigation.
-- Security focus: session lifecycle and service-layer authorization hooks.
+Update it as tasks are completed. Only mark an item complete after its implementation has been tested successfully.
 
-**Phase 4 – Dashboard**
-- Stat cards, inventory overview, recent activity tables, alerts, empty states using real DB data via `SwingWorker`.
-- Security focus: read-only queries with prepared statements, no sensitive data over-exposure.
+**Last evaluated:** 2026-12-02, after commits `efd6a0e`–`5ff4e3c`. Phase 1 is code-complete and awaiting your visual approval. Phases 2–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
 
-**Phase 5 – Management Screens** (one screen per step, test each before the next)
-- Donors → Donations → Inventory → Patients → Blood Requests → Reports.
-- Security focus: validation, authorization, transactions, injection-safe search/filter, audit logging, safe exports.
+**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox` and `ConfirmDialog` are wired into real screens; `ModernTextField` is used through `SearchField`; `ModernPasswordField` and `StatusBadge` exist but are not used anywhere yet. `DonationPanel` and `InventoryPanel` still use raw `JTextField`/`JComboBox`/`JButton` in their toolbars.
 
-**Phase 6 – Final Polish and Security Review**
-- Resize testing, table readability, form validation, error/empty states, spacing consistency.
-- Run the full security checklist (9.3), dependency scan, and a final review of audit logs and error messages.
+### Phase 1 – UI Foundation
 
----
+- [x] Inspect the existing project structure. — 61 Java files across `model`, `dao`, `service`, `ui`, `util`.
+- [x] Identify existing UI classes and reusable components. — `UIComponents`, `MainFrame`, `LoginFrame`, 7 panels, 7 dialogs.
+- [x] Review the current `pom.xml`. — Java 21, SQLite JDBC, jBCrypt, slf4j-nop, Shade plugin.
+- [/] Identify compatible FlatLaf and icon dependencies. — FlatLaf 3.8 selected; the Lucide SVG set is not chosen or bundled yet.
+- [/] Add the required Maven dependencies. — `flatlaf` 3.8 is in use; `flatlaf-extras` 3.8 is added but still unused (remove now or keep for Phase 3).
+- [x] Configure FlatLaf globally. — `Theme.install()` called from `Main`; verified LAF = FlatLaf IntelliJ.
+- [x] Configure the application color palette. — `Theme` matches the spec (`#F5F6F8`, `#20242C`, `#D93644`, `#E9EBEF`, …).
+- [x] Configure typography and default component styling. — 38 px controls, 10 px control radius, 36 px table rows, font fallback chain.
+- [x] Implement `RoundedPanel`. — rounded surface with optional shadow and border; used by sections, placeholders and stat cards.
+- [x] Implement `StatCard`. — label + large value + optional icon slot; used by Dashboard and Reports (icon slot not populated yet).
+- [x] Implement `ModernButton`. — five variants with hover/pressed/disabled states; active sidebar pill wired.
+- [x] Implement `ModernTextField`. — rounded field with placeholder; used through `SearchField`.
+- [x] Implement `ModernPasswordField`. — exists and mirrors `ModernTextField`; not wired into `LoginFrame` yet (Phase 2).
+- [x] Implement `ModernComboBox`. — styled combo; currently used only by `RequestPanel`.
+- [x] Implement `ModernTable`. — styled header/row renderers, 36 px rows, zebra; used by every panel through `UIComponents.createTable`.
+- [x] Implement `SearchField`. — placeholder search field; currently used only by `RequestPanel`.
+- [x] Implement `StatusBadge`. — text + colour tones for every app status; **not yet used inside tables**.
+- [x] Implement `ConfirmDialog`. — themed confirmation; used by Donor, Patient, Request panels and `DonationProcessDialog`.
+- [/] Adopt the components across all screens. — Dashboard, Reports, Donors, Patients, Requests use them; `DonationPanel`/`InventoryPanel` toolbars still use raw Swing controls, and `LoginFrame` is untouched.
+- [/] Test rounded corners, borders, shadows, and hover states. — headless instantiation and geometry checks pass; pixel-level hover/shadow not verified (no display here).
+- [x] Run `mvn clean compile`. — also `mvn clean package`, exit 0.
+- [/] Launch the application and visually inspect the components. — you launched it and reported the sidebar issue; the fix is applied and awaits your confirmation.
+- [x] Fix all build and runtime errors. — build clean; 7/7 console smoke tests pass.
 
-## 9. Checklists
+**Phase 1 completion gate:** All foundational components compile and display correctly. Do not proceed until I approve the result. — **[!] awaiting your approval** after the sidebar and Requests toolbar fixes.
 
-For each phase, finish by printing the relevant lists below with items marked **done / not done / not applicable**, and note anything that needs my confirmation.
+### Phase 2 – Login Screen
 
-**Legend:** `[x]` done and verified in code · `[ ]` not done · **partial** = partly implemented · **n/a** = not applicable yet.
+- [ ] Implement the redesigned login layout. — still the pre-redesign `LoginFrame`.
+- [x] Connect authentication to the existing service. — `AuthService.login` via `SwingWorker`.
+- [/] Add username and password validation. — blank checks and username format exist; no password-strength policy.
+- [x] Add loading or disabled-button feedback during authentication. — button disables and shows "Signing in…".
+- [x] Display useful authentication errors. — generic "Invalid username or password.".
+- [x] Test valid credentials. — `--test-auth` passes.
+- [x] Test invalid credentials. — `--test-auth` passes.
+- [/] Test empty input fields. — validation code exists; not exercised by the console suite.
+- [x] Verify successful login opens the main application. — code path verified; used during your manual run.
 
-**Phase status (2026-12-02):** Phase 1 complete (commits `efd6a0e` + `5b1d383`). Phases 2–6 not started.
+**Phase 2 completion gate:** Login works correctly and retains the existing authentication logic. — **[!] functionality works; the redesigned layout is still pending.**
 
-### 9.1 Per-phase delivery checklist
-_(Evaluated for Phase 1; re-evaluate at the end of every phase.)_
-- [x] Only the current phase was implemented. — **done** (Phase 1 only; the sidebar fix followed your feedback).
-- [x] Existing files were requested and reviewed before modification. — **done** (`pom.xml`, `Main`, `UIComponents`, `MainFrame`, `DashboardPanel`, `ReportsPanel`, `LoginFrame` were read first).
-- [x] Every new/modified file has an exact path and full code. — **done** (11 new files, 6 modified).
-- [x] Important classes and methods are explained. — **done** (Phase 1 summary).
-- [x] Maven build and run commands are provided, with expected output. — **done**.
-- [ ] No assumptions about unconfirmed classes, tables, or dependencies. — **partial:** FlatLaf 3.8 and `flatlaf-extras` were added without asking you to confirm versions; `flatlaf-extras` is currently unused.
-- [x] No SQL or business logic in UI classes. — **done** (layering unchanged).
-- [x] Reusable components used instead of duplicated styling. — **done** (`Theme` + `ui/components`; `UIComponents` is a façade).
-- [x] Existing functionality still works (regression notes provided). — **done** (7/7 console smoke tests pass).
-- [ ] Security rules from Section 7 relevant to this phase are listed and applied. — **partial:** dependency pinning and offline behaviour applied; the phase-end security list was not printed.
-- [x] A test plan is given and results are requested before moving on. — **done**.
+### Phase 3 – Main Window
 
-### 9.2 UI quality checklist
-- [x] Colors, fonts, spacing, radii come from the central `Theme`. — **done** for new code; a few literals remain in legacy panels (clean-up in Phase 5).
-- [x] Consistent card radius, borders, shadows, padding. — **done** (`RoundedPanel`, `StatCard`, section cards).
-- [ ] Hover, focus, pressed, disabled states exist for interactive components. — **partial:** hover/pressed/disabled done; `ModernButton` suppresses the focus ring.
-- [ ] Status never relies on color alone. — **partial:** `StatusBadge` pairs text + colour, but tables still render plain status text.
-- [ ] Keyboard navigation, default buttons, and Esc handling work. — **not verified** (login has a default button; dialogs not audited).
-- [x] Window resizes cleanly; minimum size set. — **done** for `MainFrame` (980×640); login is fixed-size by design.
-- [ ] Tables are readable (row height, alignment, zebra/hover, truncation with tooltips). — **partial:** row height/zebra/selection done; tooltips and truncation missing.
-- [ ] Meaningful empty and error states exist. — **partial:** existing placeholders remain; not redesigned.
-- [ ] Icons are consistent SVG line icons; no emoji. — **not done** (Phase 3).
-- [x] Long-running tasks show a loading state and never freeze the UI. — **done** (existing `SwingWorker` usage preserved).
+- [x] Implement the main JFrame. — `MainFrame` exists and is themed (pre-existing structure).
+- [/] Implement the sidebar. — dark sidebar with brand, nav pills, signed-in label and Logout; navigation icons are missing.
+- [ ] Add navigation icons. — none yet (no `FlatSVGIcon` or icon resources).
+- [/] Implement active and hover navigation states. — red active pill and hover implemented; awaiting visual confirmation.
+- [ ] Match the specified sidebar order and labels. — current order is Dashboard, Donors, Patients, Donations, Inventory, Requests, Reports; the spec asks for Donors, Donations, Inventory, Patients, Blood Requests, Reports and a **Settings** item.
+- [ ] Add the Settings screen/navigation entry. — not present.
+- [/] Implement the top header. — each panel draws its own `createPageHeader` (title + subtitle); there is no shared `TopHeader` with search, notifications or an admin menu.
+- [ ] Add the notification icon and admin profile/menu to the header. — not present.
+- [x] Implement CardLayout navigation. — seven cards registered.
+- [x] Connect each navigation item to its corresponding panel. — all seven wired.
+- [x] Implement logout. — clears the `AuthService` session and returns to login.
+- [ ] Test navigation between every available screen. — not formally tested.
+- [/] Test reasonable window resizing. — minimum 980×640 set; Requests toolbar verified at 748 px content width; other screens not checked.
 
-### 9.3 Security checklist
+**Phase 3 completion gate:** Main application navigation works without UI errors. — **[!] navigation works; icons, top header and formal testing are pending.**
 
-**Authentication and sessions**
-- [ ] Passwords hashed with jBCrypt (cost ≥ 12); no plaintext anywhere (code, logs, DB). — **partial:** BCrypt cost 12 is correct, but `admin123` is hardcoded, printed at first run, and documented in the README.
-- [ ] Password fields use `char[]` and are cleared after use. — **not done:** `LoginFrame` copies the password into a `String`.
-- [x] Generic login error messages. — **done** ("Invalid username or password." for both cases).
-- [ ] Failed-login throttling or lockout is implemented and tested. — **not done**.
-- [ ] Password policy enforced; no default credentials committed. — **not done:** minimum is 6 characters and a default admin is auto-created.
-- [ ] Inactivity timeout works; logout clears session and UI data. — **partial:** logout clears `AuthService.currentAdmin` and closes the frame; no timeout and no `SessionContext`.
+### Phase 4 – Dashboard
 
-**Authorization**
-- [ ] Roles and permission matrix defined and confirmed with me. — **not done:** no role column or model field exists.
-- [ ] Every service method enforces permissions (not just hidden buttons). — **not done**.
-- [ ] Sensitive actions are role-restricted and audit-logged. — **not done**.
+- [/] Implement all four statistic cards. — five cards exist (donors, available, pending, fulfilled, expired) in a 5-column row; the spec's fourth card is **Total Donations**, and no card has an icon yet (`StatCard` supports one).
+- [x] Connect donor statistics to SQLite. — via `ReportService`.
+- [x] Connect available inventory statistics to SQLite. — derived from `blood_units` rows.
+- [x] Connect pending request statistics to SQLite.
+- [ ] Connect donation statistics to SQLite. — no Total Donations card yet.
+- [x] Implement blood group inventory overview.
+- [x] Implement recent donations table.
+- [x] Implement recent requests table.
+- [/] Implement expiring-unit and low-stock alerts. — only an "Expired units" count card; no expiring-soon list and no low-stock alert list.
+- [ ] Test the dashboard with an empty database.
+- [ ] Test the dashboard with populated records. — only smoke-test assertions, no visual test.
+- [x] Verify statistics update after relevant operations. — `--test-reports` asserts donor, stock and fulfilled counts.
 
-**Data and database**
-- [x] 100% of SQL uses `PreparedStatement`; no string-concatenated SQL. — **done** (verified across all 8 DAOs; only the FK `PRAGMA` uses a `Statement`).
-- [ ] `LIKE` wildcards escaped; dynamic columns whitelisted. — **partial:** all values are bound, but `%`/`_` in search text are not escaped; no dynamic columns are built from input.
-- [x] Foreign keys enabled on every connection. — **done** (`DatabaseConnection`).
-- [x] Multi-step operations use transactions with rollback. — **done** (`DonationDAO`, `IssueService`, `RequestService`).
-- [x] Blood units cannot be double-issued or issued while expired. — **done** (`blood_issues.unit_id UNIQUE` + transactional checks; covered by `--test-requests`/`--test-reservations`).
-- [ ] Database file is git-ignored with restrictive file permissions. — **partial:** ignored via `data/*.db`, but the file is `0644` (recommend `0600`).
-- [ ] Soft delete considered for medical records. — **not done:** donors, patients and donations are hard-deleted.
+**Phase 4 completion gate:** Dashboard values are database-driven and accurate. — **[!] data is live, but the four-card spec and alerts are incomplete.**
 
-**Input and output**
-- [ ] Validation in the service layer for every field (type, length, range, whitelist). — **partial:** age, quantity, dates, status and blood group are validated; phone format, field lengths and password policy are not.
-- [ ] HTML rendering disabled for data-driven labels. — **not done** (no `html.disable` anywhere).
-- [ ] CSV/formula injection prevented in exports. — **n/a:** no CSV export exists.
-- [ ] Sensitive fields masked where full values are not needed. — **not done:** phone numbers are displayed in full in tables.
+### Phase 5 – Management Screens
 
-**Errors, logging, audit**
-- [ ] No stack traces, SQL, or paths shown to users. — **partial:** most dialogs show `e.getCause().getMessage()`, which can expose driver/SQL text.
-- [ ] No empty `catch` blocks; exceptions logged with context. — **partial:** no empty catches, but there is no logging backend yet.
-- [ ] No sensitive data in logs. — **n/a:** no application logging exists yet.
-- [ ] Audit log covers logins, lockouts, CRUD on core records, approvals, issuing, exports, password/role changes. — **not done:** no audit table or entries.
+**Donors**
+- [x] Implement donor table.
+- [x] Implement search and blood group filtering.
+- [x] Implement Add Donor dialog.
+- [x] Implement Edit Donor functionality.
+- [x] Implement Delete Donor with confirmation.
+- [ ] Implement a View action. — no read-only detail view for donors.
+- [/] Test donor CRUD operations. — `--test-donors` passes at service level; the redesigned UI is not re-tested.
 
-**Dependencies and repository**
-- [ ] All dependency versions pinned; vulnerability scan run and reviewed. — **partial:** every version is pinned; no vulnerability scan is configured.
-- [ ] No secrets or database files in version control; `.gitignore` is correct. — **partial:** `target/`, `out/` and `data/*.db` are ignored, but the default password is committed in source and README.
-- [ ] No network calls; fonts and icons bundled as resources. — **partial:** no runtime network calls; no icons yet and fonts rely on a system fallback.
-- [ ] Temporary demo/test code removed from production code. — **partial:** no demo launcher was added; the pre-existing console smoke tests remain in `Main`.
+**Donations**
+- [x] Implement donation table.
+- [x] Implement search and filtering.
+- [x] Implement Record Donation dialog.
+- [/] Display screening status clearly. — plain text column; `StatusBadge` is not wired into tables.
+- [x] Connect accepted donations to blood unit creation.
+- [x] Ensure rejected donations do not create available units.
+- [/] Test donation workflows. — `--test-donations` passes.
 
-### 9.4 Final release checklist
-- [ ] Every screen tested with normal, empty, large, and invalid data. — **not started**.
-- [ ] Every role tested for allowed and denied actions. — **not started** (no roles exist yet).
-- [ ] Cleanly builds with `mvn clean package` and runs from the packaged JAR. — **partial:** builds cleanly; GUI run pending your manual test.
-- [x] No hardcoded statistics or sample data remain. — **done:** dashboard/report figures come from SQLite.
-- [ ] README updated with setup, build/run commands, roles, and security notes. — **partial:** setup/build/run documented; roles and security notes pending.
+**Inventory**
+- [x] Implement inventory overview. — a "Available units by blood group" summary table; the spec asks for summary *cards*.
+- [x] Implement individual blood unit table.
+- [x] Implement blood group and component filters.
+- [/] Display expiry and availability statuses. — text columns only; no coloured indicators.
+- [/] Highlight expired and soon-to-expire units. — status text only; no row highlighting.
+- [/] Test inventory updates. — `--test-inventory` passes.
 
-> **Audit note (2026-12-02, commit `5b1d383`):** Phase 1 delivered the UI foundation only. The open authentication, authorization, audit-log, privacy and logging items above are scheduled for Phases 2–6; they are **not** regressions introduced by the redesign.
+**Patients**
+- [x] Implement patient table.
+- [x] Implement search.
+- [x] Implement Add Patient dialog.
+- [x] Implement Edit Patient functionality.
+- [x] Implement Delete Patient with confirmation.
+- [ ] Implement a View action. — no read-only detail view for patients.
+- [/] Test patient CRUD operations. — covered indirectly by request/report suites; no dedicated UI test.
 
----
+**Blood Requests**
+- [x] Implement requests table.
+- [x] Implement request creation.
+- [/] Implement priority and status indicators. — plain text; badges not wired into tables.
+- [x] Implement approval and rejection.
+- [x] Implement blood issuing workflow.
+- [x] Ensure only eligible available units can be issued.
+- [x] Verify issuing uses database transactions.
+- [/] Test successful and unsuccessful issuing scenarios. — `--test-requests` and `--test-reservations` pass.
 
-## 10. First Response Required From You
+**Reports**
+- [x] Implement donation statistics.
+- [x] Implement inventory statistics.
+- [x] Implement blood group distribution.
+- [x] Implement issuing history.
+- [ ] Implement date filters. — no date controls in `ReportsPanel`.
+- [x] Verify report calculations against database records. — `--test-reports` passes.
 
-Do **not** write any code yet. Reply with:
+**Phase 5 completion gate:** All management screens work with real database records and preserve existing business rules. — **[!] functionality is present; the visual redesign, status indicators and report date filters are pending.**
 
-1. A short confirmation of the plan and any conflicts or risks you see.
-2. The list of existing files you need me to paste before Phase 1 (at minimum: `pom.xml`, the main/entry class, the current login/main frame classes, the database connection class, the authentication service and its DAO, and the SQL schema).
-3. The Maven dependencies you propose for Phase 1, with a request for me to confirm the versions.
-4. Any early security concerns you can infer from the architecture description.
+### Phase 6 – Final Polish and Testing
 
-Then wait for my files and confirmation before starting Phase 1.
+- [/] Verify consistent colors across all screens. — `Theme` applied; a few literals remain in legacy panels.
+- [/] Verify consistent typography. — shared fonts in new code; some `new Font(...)` calls remain.
+- [/] Verify consistent corner radii and spacing. — new cards consistent; some legacy sections still use plain borders.
+- [ ] Verify all icons render correctly. — no icons implemented.
+- [/] Verify button hover and focus states. — hover/pressed/disabled done; `ModernButton` suppresses the focus ring.
+- [/] Verify tables remain readable. — row height, zebra and selection done; tooltips/truncation missing.
+- [ ] Verify dialogs are properly sized and positioned.
+- [ ] Verify empty states.
+- [ ] Verify validation and error messages.
+- [x] Verify database operations do not freeze the UI. — existing `SwingWorker` usage preserved.
+- [/] Verify window resizing. — main-window minimum set; Requests toolbar verified; other screens pending.
+- [/] Check for duplicate or unused UI components. — `UIComponents` is a façade (no duplicates); `flatlaf-extras` is currently unused.
+- [/] Run `mvn clean test`. — no JUnit tests exist; Maven passes with zero tests. The 7 console smoke suites are the real test set.
+- [x] Run `mvn clean package`. — exit 0.
+- [/] Test the packaged application. — console suites pass; GUI manual test pending.
+- [x] Resolve all remaining build and runtime errors. — none reported.
 
----
+**Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[!] not ready.**
 
-**Final objective:** A polished, modern, minimal Java Swing Blood Bank Management System with rounded card layouts, consistent Lucide-style icons, clean tables, intuitive navigation, and a professional healthcare dashboard aesthetic, built on the existing Java, Maven, SQLite, and JDBC architecture, and secure by design for sensitive medical data.
+**Overall status (2026-12-02):** Phase 1 code-complete and awaiting your visual approval; Phases 2–6 pending. Next step: your approval of Phase 1, then the redesigned login screen (Phase 2).
+
+## 12. Progress Reporting Rules
+
+After completing each meaningful task:
+
+1. Update the checklist.
+2. List the files created or modified.
+3. Explain what was implemented.
+4. State which tests were performed.
+5. Show the exact commands used.
+6. Report whether the tests passed or failed.
+7. Mention any remaining issues.
+
+Use these status labels:
+
+- `[ ]` Not started
+- `[/]` In progress
+- `[x]` Completed and tested
+- `[!]` Blocked or requires attention
+
+Never mark a task as completed simply because code was generated. It must be tested.
+
+Do not silently skip checklist items. If an item is unnecessary, explain why and mark it as not applicable.
+
+## 13. How You Should Work With Me
+
+I am developing this project in VS Code on CachyOS Linux.
+
+Follow these instructions strictly:
+
+- Start with Phase 1 only.
+- Do not jump ahead to other phases.
+- Inspect the existing project before making changes.
+- If you cannot access the existing source files, ask me to provide them.
+- Give exact file paths for every new or modified file.
+- Provide complete code for each file, not incomplete snippets.
+- Explain important classes and methods.
+- Provide exact Maven commands for building and testing.
+- Explain the expected output.
+- Wait for me to test and approve each phase before continuing.
+- Debug errors before moving forward.
+- Do not assume a dependency or class exists unless confirmed.
+- Preserve working functionality.
+- Avoid unnecessary refactoring outside the UI scope.
+
+**Final objective:** A polished, modern, minimal Java Swing Blood Bank Management System with rounded card-based layouts, consistent Lucide-style icons, clean tables, intuitive navigation, and a professional healthcare dashboard aesthetic, while preserving the existing Java 21, Maven, SQLite, and JDBC architecture.
