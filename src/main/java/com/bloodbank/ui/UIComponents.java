@@ -98,7 +98,7 @@ public final class UIComponents {
         ModernButton button = new ModernButton(text, ModernButton.Variant.NAV);
         button.setHorizontalAlignment(SwingConstants.LEFT);
         button.setFont(Theme.font(Font.PLAIN, 14));
-        button.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
+        button.setBorder(BorderFactory.createEmptyBorder(11, 12, 11, 12));
         button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         button.setAlignmentX(JComponent.LEFT_ALIGNMENT);
         return button;

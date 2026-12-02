@@ -8,16 +8,17 @@ import com.bloodbank.ui.panels.InventoryPanel;
 import com.bloodbank.ui.panels.PatientPanel;
 import com.bloodbank.ui.panels.ReportsPanel;
 import com.bloodbank.ui.panels.RequestPanel;
+import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -73,11 +74,11 @@ public class MainFrame extends JFrame {
     private JPanel createSidebar() {
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBackground(UIComponents.DARK);
-        sidebar.setPreferredSize(new Dimension(230, 0));
+        sidebar.setBackground(Theme.SIDEBAR);
+        sidebar.setPreferredSize(new Dimension(232, 0));
 
         sidebar.add(createBrand());
-        sidebar.add(Box.createVerticalStrut(26));
+        sidebar.add(Box.createVerticalStrut(18));
 
         Map<String, String> navigation = new LinkedHashMap<>();
         navigation.put("Dashboard", DASHBOARD);
@@ -92,49 +93,66 @@ public class MainFrame extends JFrame {
             JButton button = UIComponents.createSidebarButton(label);
             button.addActionListener(event -> showCard(card));
             navigationButtons.put(card, button);
-            sidebar.add(button);
-            sidebar.add(Box.createVerticalStrut(6));
+            sidebar.add(createSidebarItem(button));
+            sidebar.add(Box.createVerticalStrut(4));
         });
 
         sidebar.add(Box.createVerticalGlue());
 
         String username = AuthService.getCurrentAdmin() == null
                 ? "Administrator" : AuthService.getCurrentAdmin().getUsername();
-        JLabel userLabel = new JLabel("Signed in as " + username, SwingConstants.CENTER);
-        userLabel.setForeground(new Color(148, 163, 184));
-        userLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
-        userLabel.setAlignmentX(CENTER_ALIGNMENT);
+        JLabel userLabel = new JLabel("Signed in as " + username);
+        userLabel.setForeground(Theme.TEXT_MUTED);
+        userLabel.setFont(Theme.font(Font.PLAIN, 12));
+        userLabel.setBorder(BorderFactory.createEmptyBorder(0, 22, 0, 22));
+        userLabel.setAlignmentX(LEFT_ALIGNMENT);
         sidebar.add(userLabel);
-        sidebar.add(Box.createVerticalStrut(12));
+        sidebar.add(Box.createVerticalStrut(10));
 
         JButton logoutButton = UIComponents.createPrimaryButton("Logout");
-        logoutButton.setAlignmentX(CENTER_ALIGNMENT);
-        logoutButton.setMaximumSize(new Dimension(180, 42));
+        logoutButton.setBorder(BorderFactory.createEmptyBorder(11, 16, 11, 16));
         logoutButton.addActionListener(event -> logout());
-        sidebar.add(logoutButton);
-        sidebar.add(Box.createVerticalStrut(22));
+        sidebar.add(createSidebarItem(logoutButton));
+        sidebar.add(Box.createVerticalStrut(20));
 
         return sidebar;
+    }
+
+    /**
+     * Wraps a sidebar control so the rounded pill keeps a 10 px margin on both
+     * sides while its text lines up on the shared 22 px gutter.
+     */
+    private JPanel createSidebarItem(JComponent component) {
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setOpaque(false);
+        wrapper.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        wrapper.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        wrapper.setAlignmentX(LEFT_ALIGNMENT);
+        wrapper.add(component, BorderLayout.CENTER);
+        return wrapper;
     }
 
     private JPanel createBrand() {
         JPanel brand = new JPanel();
         brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
-        brand.setBackground(UIComponents.DARK);
-        brand.setBorder(BorderFactory.createEmptyBorder(26, 20, 18, 20));
+        brand.setBackground(Theme.SIDEBAR);
+        brand.setBorder(BorderFactory.createEmptyBorder(24, 22, 16, 22));
+        brand.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel name = new JLabel("BLOOD BANK", SwingConstants.LEFT);
+        JLabel name = new JLabel("BLOOD BANK");
         name.setForeground(Color.WHITE);
-        name.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
+        name.setFont(Theme.font(Font.BOLD, 17));
         name.setAlignmentX(LEFT_ALIGNMENT);
 
-        JLabel subtitle = new JLabel("MANAGEMENT SYSTEM", SwingConstants.LEFT);
-        subtitle.setForeground(UIComponents.RED);
-        subtitle.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
+        JLabel subtitle = new JLabel("MANAGEMENT SYSTEM");
+        subtitle.setForeground(Theme.ACCENT);
+        subtitle.setFont(Theme.font(Font.BOLD, 10));
         subtitle.setAlignmentX(LEFT_ALIGNMENT);
 
-        JPanel stripe = UIComponents.createPanel(UIComponents.RED);
-        stripe.setMaximumSize(new Dimension(48, 4));
+        JPanel stripe = new JPanel();
+        stripe.setBackground(Theme.ACCENT);
+        stripe.setPreferredSize(new Dimension(44, 3));
+        stripe.setMaximumSize(new Dimension(44, 3));
         stripe.setAlignmentX(LEFT_ALIGNMENT);
 
         brand.add(name);
