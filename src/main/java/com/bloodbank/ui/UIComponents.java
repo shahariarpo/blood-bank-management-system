@@ -39,6 +39,9 @@ public final class UIComponents {
     public static final Color BORDER = Theme.BORDER;
     public static final Color MUTED = Theme.TEXT_MUTED;
 
+    /** Shared horizontal inset for every page region: header, toolbar, body and actions. */
+    public static final int PAGE_PADDING = 28;
+
     private UIComponents() {
         // Utility class - no instances.
     }
@@ -74,10 +77,47 @@ public final class UIComponents {
     public static JPanel createToolbar(LayoutManager layout) {
         JPanel toolbar = new JPanel(layout);
         toolbar.setBackground(Theme.CARD);
+        int side = sideInset(layout);
         toolbar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
-                BorderFactory.createEmptyBorder(8, 22, 8, 22)));
+                BorderFactory.createEmptyBorder(8, side, 8, side)));
         return toolbar;
+    }
+
+    /** Padded page body so every screen starts its content at the same gutter. */
+    public static JPanel createPageBody(LayoutManager layout) {
+        JPanel body = new JPanel(layout);
+        body.setBackground(Theme.BACKGROUND);
+        body.setBorder(pageBorder());
+        return body;
+    }
+
+    /** Padded page body with a {@link BorderLayout}. */
+    public static JPanel createPageBody() {
+        return createPageBody(new BorderLayout());
+    }
+
+    /** Outer page gutter used for content that manages its own layout (e.g. a split pane). */
+    public static javax.swing.border.Border pageBorder() {
+        return BorderFactory.createEmptyBorder(8, PAGE_PADDING, 8, PAGE_PADDING);
+    }
+
+    /** Padded action row shown under a page's content. */
+    public static JPanel createActionRow(LayoutManager layout) {
+        JPanel row = new JPanel(layout);
+        row.setBackground(Theme.BACKGROUND);
+        int side = sideInset(layout);
+        row.setBorder(BorderFactory.createEmptyBorder(8, side, 10, side));
+        return row;
+    }
+
+    /**
+     * Flow layouts add their own leading gap, so subtract it from the border to
+     * keep the first control on the shared {@link #PAGE_PADDING} gutter.
+     */
+    private static int sideInset(LayoutManager layout) {
+        int gap = layout instanceof FlowLayout flow ? flow.getHgap() : 0;
+        return Math.max(0, PAGE_PADDING - gap);
     }
 
     /** Header shown at the top of every content panel. */

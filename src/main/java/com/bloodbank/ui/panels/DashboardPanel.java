@@ -7,7 +7,6 @@ import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.StatCard;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -66,9 +65,7 @@ public class DashboardPanel extends JPanel {
         top.add(createToolbar(), BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
 
-        JPanel body = new JPanel(new BorderLayout(0, 16));
-        body.setBackground(UIComponents.LIGHT_GREY);
-        body.setBorder(BorderFactory.createEmptyBorder(8, 28, 18, 28));
+        JPanel body = UIComponents.createPageBody(new BorderLayout(0, 16));
 
         JPanel metrics = new JPanel(new GridLayout(1, 5, 12, 12));
         metrics.setBackground(UIComponents.LIGHT_GREY);
@@ -106,7 +103,6 @@ public class DashboardPanel extends JPanel {
 
     private JPanel createToolbar() {
         JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
-        toolbar.add(Box.createHorizontalStrut(0));
         toolbar.add(refreshButton);
         toolbar.add(Box.createHorizontalStrut(10));
         toolbar.add(updatedLabel);

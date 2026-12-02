@@ -10,7 +10,6 @@ import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.StatCard;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -91,9 +90,7 @@ public class ReportsPanel extends JPanel {
         top.add(createToolbar(), BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
 
-        JPanel body = new JPanel(new BorderLayout(0, 14));
-        body.setBackground(UIComponents.LIGHT_GREY);
-        body.setBorder(BorderFactory.createEmptyBorder(8, 28, 18, 28));
+        JPanel body = UIComponents.createPageBody(new BorderLayout(0, 14));
 
         JPanel metrics = new JPanel(new GridLayout(3, 3, 12, 12));
         metrics.setBackground(UIComponents.LIGHT_GREY);

@@ -85,9 +85,7 @@ public class InventoryPanel extends JPanel {
 
         add(createActions(), BorderLayout.SOUTH);
 
-        JPanel center = new JPanel(new BorderLayout(0, 12));
-        center.setBackground(UIComponents.LIGHT_GREY);
-        center.setBorder(BorderFactory.createEmptyBorder(8, 28, 24, 28));
+        JPanel center = UIComponents.createPageBody(new BorderLayout(0, 12));
 
         table.getColumnModel().getColumn(0).setPreferredWidth(50);
         table.getColumnModel().getColumn(1).setPreferredWidth(70);
@@ -203,9 +201,7 @@ public class InventoryPanel extends JPanel {
     }
 
     private JPanel createActions() {
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.setBackground(UIComponents.LIGHT_GREY);
-        actions.setBorder(BorderFactory.createEmptyBorder(8, 22, 10, 22));
+        JPanel actions = UIComponents.createActionRow(new FlowLayout(FlowLayout.LEFT));
         quarantineButton.setToolTipText("Temporarily remove this unit from availability");
         releaseButton.setToolTipText("Return a quarantined unit to availability");
         actions.add(quarantineButton);

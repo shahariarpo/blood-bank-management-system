@@ -7,7 +7,6 @@ import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.PatientDialog;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
@@ -68,7 +67,9 @@ public class PatientPanel extends JPanel {
                 updateActionButtons();
             }
         });
-        add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        JPanel body = UIComponents.createPageBody();
+        body.add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        add(body, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadPatients());
         searchField.addActionListener(event -> loadPatients());
@@ -99,9 +100,7 @@ public class PatientPanel extends JPanel {
     }
 
     private JPanel createActions() {
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.setBackground(UIComponents.LIGHT_GREY);
-        actions.setBorder(BorderFactory.createEmptyBorder(8, 22, 10, 22));
+        JPanel actions = UIComponents.createActionRow(new FlowLayout(FlowLayout.LEFT));
         actions.add(editButton);
         actions.add(deleteButton);
         actions.add(Box.createHorizontalStrut(8));

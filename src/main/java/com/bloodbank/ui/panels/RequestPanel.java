@@ -13,7 +13,6 @@ import com.bloodbank.ui.dialogs.IssueDialog;
 import com.bloodbank.ui.dialogs.RequestDialog;
 import com.bloodbank.ui.theme.Theme;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -111,7 +110,7 @@ public class RequestPanel extends JPanel {
                 UIComponents.createSection("Issuing history",
                         UIComponents.createScrollPane(issueTable)));
         split.setResizeWeight(0.68);
-        split.setBorder(BorderFactory.createEmptyBorder(8, 28, 18, 28));
+        split.setBorder(UIComponents.pageBorder());
         add(split, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadData());
@@ -189,15 +188,17 @@ public class RequestPanel extends JPanel {
     }
 
     private JPanel createActions() {
-        JPanel actions = new JPanel(new BorderLayout(12, 0));
-        actions.setBackground(UIComponents.LIGHT_GREY);
-        actions.setBorder(BorderFactory.createEmptyBorder(8, 22, 10, 22));
+        JPanel actions = UIComponents.createActionRow(new BorderLayout(12, 0));
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        // The row already provides the gutter; spacing between buttons is explicit.
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         buttons.setOpaque(false);
         buttons.add(approveButton);
+        buttons.add(Box.createHorizontalStrut(8));
         buttons.add(rejectButton);
+        buttons.add(Box.createHorizontalStrut(8));
         buttons.add(cancelButton);
+        buttons.add(Box.createHorizontalStrut(8));
         buttons.add(issueButton);
         actions.add(buttons, BorderLayout.WEST);
 

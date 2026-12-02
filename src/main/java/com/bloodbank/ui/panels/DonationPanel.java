@@ -8,7 +8,6 @@ import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.DonationDialog;
 import com.bloodbank.ui.dialogs.DonationProcessDialog;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
@@ -72,7 +71,9 @@ public class DonationPanel extends JPanel {
                 updateActionButtons();
             }
         });
-        add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        JPanel body = UIComponents.createPageBody();
+        body.add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        add(body, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadDonations());
         searchField.addActionListener(event -> loadDonations());
@@ -102,9 +103,7 @@ public class DonationPanel extends JPanel {
     }
 
     private JPanel createActions() {
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.setBackground(UIComponents.LIGHT_GREY);
-        actions.setBorder(BorderFactory.createEmptyBorder(8, 22, 10, 22));
+        JPanel actions = UIComponents.createActionRow(new FlowLayout(FlowLayout.LEFT));
         processButton.setToolTipText("Accept or reject a PENDING donation");
         actions.add(processButton);
         actions.add(Box.createHorizontalStrut(8));

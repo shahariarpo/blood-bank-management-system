@@ -8,7 +8,6 @@ import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.DonorDialog;
 import com.bloodbank.ui.dialogs.DonorProfileDialog;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
@@ -70,7 +69,9 @@ public class DonorPanel extends JPanel {
                 updateActionButtons();
             }
         });
-        add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        JPanel body = UIComponents.createPageBody();
+        body.add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        add(body, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadDonors());
         searchField.addActionListener(event -> loadDonors());
@@ -102,9 +103,7 @@ public class DonorPanel extends JPanel {
     }
 
     private JPanel createActions() {
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.setBackground(UIComponents.LIGHT_GREY);
-        actions.setBorder(BorderFactory.createEmptyBorder(8, 22, 10, 22));
+        JPanel actions = UIComponents.createActionRow(new FlowLayout(FlowLayout.LEFT));
         actions.add(editButton);
         actions.add(profileButton);
         actions.add(deleteButton);

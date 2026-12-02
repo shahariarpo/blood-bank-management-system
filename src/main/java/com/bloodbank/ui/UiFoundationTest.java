@@ -190,6 +190,21 @@ public final class UiFoundationTest {
         toolbar.doLayout();
         check("Toolbar lays controls out on one row",
                 toolbar.getComponent(0).getY() == toolbar.getComponent(1).getY());
+        check("Toolbar starts on the page gutter",
+                toolbar.getComponent(0).getX() == UIComponents.PAGE_PADDING);
+
+        JPanel body = UIComponents.createPageBody();
+        check("Page body uses the shared gutter",
+                body.getBorder().getBorderInsets(body).left == UIComponents.PAGE_PADDING
+                        && body.getBorder().getBorderInsets(body).right
+                        == UIComponents.PAGE_PADDING);
+
+        JPanel actions = UIComponents.createActionRow(new FlowLayout(FlowLayout.LEFT));
+        actions.add(new ModernButton("Edit", ModernButton.Variant.SECONDARY));
+        actions.setSize(400, 60);
+        actions.doLayout();
+        check("Action row starts on the page gutter",
+                actions.getComponent(0).getX() == UIComponents.PAGE_PADDING);
     }
 
     private static void checkStatCard() {
