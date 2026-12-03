@@ -146,7 +146,14 @@ public final class UIComponents {
 
     /** Full-width button for the dark sidebar; highlight it by changing its background. */
     public static JButton createSidebarButton(String text) {
+        return createSidebarButton(text, null);
+    }
+
+    /** Full-width sidebar button with a leading icon. */
+    public static JButton createSidebarButton(String text, javax.swing.Icon icon) {
         ModernButton button = new ModernButton(text, ModernButton.Variant.NAV);
+        button.setIcon(icon);
+        button.setIconTextGap(12);
         button.setHorizontalAlignment(SwingConstants.LEFT);
         button.setFont(Theme.font(Font.PLAIN, 14));
         button.setBorder(BorderFactory.createEmptyBorder(11, 12, 11, 12));

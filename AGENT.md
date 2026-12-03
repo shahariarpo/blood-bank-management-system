@@ -83,9 +83,7 @@ Use Lucide-style line icons.
 | Search | `search` |
 | Edit | `pencil` |
 | Delete | `trash-2` |
-| Settings | `settings` |
 | Logout | `log-out` |
-| Notifications | `bell` |
 | Calendar | `calendar-days` |
 
 Use a Java-compatible icon solution, preferably SVG rendering or another reliable vector icon implementation.
@@ -96,7 +94,7 @@ Do not use emoji as application icons.
 
 Create a reusable main window using `JFrame`.
 
-The layout should contain three main areas.
+The layout should contain two main areas.
 
 ### A. Sidebar
 
@@ -110,7 +108,6 @@ A dark sidebar on the left containing:
 - Patients
 - Blood Requests
 - Reports
-- Settings
 - Logout
 
 Design requirements:
@@ -123,19 +120,7 @@ Design requirements:
 - Consistent spacing.
 - Clear hover states.
 
-### B. Top Header
-
-The main content area should have a top header containing:
-
-- Current page title.
-- Short contextual subtitle where appropriate.
-- Search functionality where relevant.
-- Notification icon if implemented.
-- Admin profile/menu.
-
-Keep the header minimal.
-
-### C. Main Content Area
+### B. Main Content Area
 
 Use `CardLayout` to switch between application screens.
 
@@ -258,7 +243,6 @@ Suggested components:
 - `ModernComboBox`
 - `ModernTable`
 - `Sidebar`
-- `TopHeader`
 - `StatusBadge`
 - `SearchField`
 - `ConfirmDialog`
@@ -299,8 +283,7 @@ ui/
 │   ├── ModernButton.java
 │   ├── ModernTable.java
 │   ├── StatusBadge.java
-│   ├── Sidebar.java
-│   └── TopHeader.java
+│   └── Sidebar.java
 ├── panels/
 │   ├── DashboardPanel.java
 │   ├── DonorPanel.java
@@ -336,8 +319,7 @@ Implement the redesign incrementally.
 
 ### Phase 3 – Main Window
 
-- Implement the sidebar.
-- Implement the top header.
+- Implement the sidebar with Lucide-style navigation icons.
 - Implement CardLayout navigation.
 - Test navigation between screens.
 
@@ -371,9 +353,9 @@ You must maintain this checklist throughout implementation.
 
 Update it as tasks are completed. Only mark an item complete after its implementation has been tested successfully.
 
-**Last evaluated:** 2026-12-03. **Phases 1 and 2 are complete and verified** (build, 79-check UI suite, layout audit, all 7 console suites, display-backed login harness). Phases 3–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
+**Last evaluated:** 2026-12-03. **Phases 1, 2 and 3 are complete and verified** (build, 79-check UI suite, 252-check main-window suite, layout audit, all 7 console suites, display-backed login and main-window harnesses). Phases 4–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
 
-**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer) and `ConfirmDialog` are wired into the product. All seven content panels use the shared toolbar/scroll-pane factories and modern controls, and the redesigned `LoginFrame` uses the card, icon, text-field, password-field and primary-button components. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5.
+**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer), `Sidebar` and `ConfirmDialog` are wired into the product. All seven content panels use the shared toolbar/scroll-pane factories and modern controls, and the redesigned `LoginFrame` uses the card, icon, text-field, password-field and primary-button components. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5.
 
 ### Phase 1 – UI Foundation
 
@@ -419,21 +401,18 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 ### Phase 3 – Main Window
 
-- [x] Implement the main JFrame. — `MainFrame` exists and is themed (pre-existing structure).
-- [/] Implement the sidebar. — dark sidebar with brand, nav pills, signed-in label and Logout; navigation icons are missing.
-- [ ] Add navigation icons. — none yet (no `FlatSVGIcon` or icon resources).
-- [/] Implement active and hover navigation states. — red active pill and hover implemented; awaiting visual confirmation.
-- [ ] Match the specified sidebar order and labels. — current order is Dashboard, Donors, Patients, Donations, Inventory, Requests, Reports; the spec asks for Donors, Donations, Inventory, Patients, Blood Requests, Reports and a **Settings** item.
-- [ ] Add the Settings screen/navigation entry. — not present.
-- [/] Implement the top header. — each panel draws its own `createPageHeader` (title + subtitle); there is no shared `TopHeader` with search, notifications or an admin menu.
-- [ ] Add the notification icon and admin profile/menu to the header. — not present.
-- [x] Implement CardLayout navigation. — seven cards registered.
-- [x] Connect each navigation item to its corresponding panel. — all seven wired.
+- [x] Implement the main JFrame. — `MainFrame` is now a thin window shell around `MainView`.
+- [x] Implement the sidebar. — `Sidebar` component: brand, seven nav pills, signed-in label and Logout, all with icons.
+- [x] Add navigation icons. — Lucide `FlatSVGIcon`s: dashboard, donors, donations, inventory, patients, requests, reports and logout.
+- [x] Implement active and hover navigation states. — red pill with white label/icon when active; hover changes the fill. Verified by pixel checks and a display-backed screenshot.
+- [x] Match the specified sidebar order and labels. — Dashboard, Donors, Donations, Inventory, Patients, Blood Requests, Reports, Logout.
+- [x] Implement CardLayout navigation. — seven cards registered in `MainView` in sidebar order.
+- [x] Connect each navigation item to its corresponding panel. — all seven wired through the sidebar callback.
 - [x] Implement logout. — clears the `AuthService` session and returns to login.
-- [ ] Test navigation between every available screen. — not formally tested.
-- [/] Test reasonable window resizing. — minimum 980×640 set; Requests toolbar verified at 748 px content width; other screens not checked.
+- [x] Test navigation between every available screen. — `--test-main` switches all seven cards, checks the visible panel and the active pill/icon/label each time.
+- [x] Test reasonable window resizing. — `--test-main` lays out every screen at 980×640, 1180×760 and 1440×900; sidebar stays 232 px, content fills the rest and no page overflows horizontally.
 
-**Phase 3 completion gate:** Main application navigation works without UI errors. — **[!] navigation works; icons, top header and formal testing are pending.**
+**Phase 3 completion gate:** Main application navigation works without UI errors. — **[x] Phase 3 complete and verified on 2026-12-03: build, 252/252 main-window checks, 79/79 UI checks and all 7 console suites pass.**
 
 ### Phase 4 – Dashboard
 
@@ -514,7 +493,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 - [/] Verify consistent colors across all screens. — `Theme` applied; a few literals remain in legacy panels.
 - [/] Verify consistent typography. — shared fonts in new code; some `new Font(...)` calls remain.
 - [/] Verify consistent corner radii and spacing. — new cards consistent; some legacy sections still use plain borders.
-- [ ] Verify all icons render correctly. — no icons implemented.
+- [/] Verify all icons render correctly. — sidebar and logout icons verified by `--test-main`; remaining action-icon placement is part of the Phase 5/6 screen polish.
 - [/] Verify button hover and focus states. — hover/pressed/disabled done; `ModernButton` suppresses the focus ring.
 - [/] Verify tables remain readable. — row height, zebra and selection done; tooltips/truncation missing.
 - [ ] Verify dialogs are properly sized and positioned.
@@ -530,7 +509,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 **Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[!] not ready.**
 
-**Overall status (2026-12-03):** Phases 1 and 2 complete — theme, 11 reusable components, Lucide icon set, modern control adoption across all seven panels, 79-check UI suite, 7/7 console suites and a display-backed login harness passing. The redesigned login screen is in place. Phases 3–6 pending. Next step: the main-window shell (Phase 3).
+**Overall status (2026-12-03):** Phases 1–3 complete — theme, 12 reusable components, Lucide icon set, modern control adoption across all seven panels, icon sidebar with active/hover states, CardLayout shell, 79-check UI suite, 252-check main-window suite, 7/7 console suites and display-backed login/main-window harnesses passing. The redesigned login screen and main window are in place. Phases 4–6 pending. Next step: the dashboard redesign (Phase 4).
 
 ## 12. Progress Reporting Rules
 

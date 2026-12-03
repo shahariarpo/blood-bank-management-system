@@ -42,7 +42,7 @@ The UI foundation (Phase 1 of `AGENT.md`) is shared across every screen:
 
 - **FlatLaf IntelliJ Light** is installed once from `Main` through `Theme.install()`.
 - **Design tokens** live in `ui/theme/Theme.java`: the `#F5F6F8` / `#20242C` / `#D93644` palette, status colours, fonts, corner radii and control metrics.
-- **Reusable components** live in `ui/components/`: rounded panels, modern buttons, text/password fields, combo boxes, search field, tables, status badges, statistic cards and a themed confirmation dialog.
+- **Reusable components** live in `ui/components/`: rounded panels, modern buttons, text/password fields, combo boxes, search field, tables, status badges, statistic cards, the icon sidebar and a themed confirmation dialog.
 - `UIComponents` stays the façade the panels already call, so existing screens adopt the new styling without duplicated code.
 
 ## Project file structure
@@ -99,6 +99,7 @@ Blood Bank Management System/
 │       │       ├── ui/
 │       │       │   ├── LoginFrame.java
 │       │       │   ├── MainFrame.java
+│       │       │   ├── MainView.java
 │       │       │   ├── UIComponents.java
 │       │       │   ├── theme/
 │       │       │   │   └── Theme.java
@@ -111,6 +112,7 @@ Blood Bank Management System/
 │       │       │   │   ├── ModernTextField.java
 │       │       │   │   ├── RoundedPanel.java
 │       │       │   │   ├── SearchField.java
+│       │       │   │   ├── Sidebar.java
 │       │       │   │   ├── StatCard.java
 │       │       │   │   └── StatusBadge.java
 │       │       │   ├── dialogs/
@@ -241,6 +243,8 @@ java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-inventory
 java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-requests
 java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-reports
 java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-reservations
+java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-ui
+java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-main
 ```
 
 Windows PowerShell:
@@ -264,6 +268,8 @@ java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-reservatio
 | `--test-requests` | Requests, issuing, partial issue, dashboard count update |
 | `--test-reports` | Dashboard/report figures and backup verification |
 | `--test-reservations` | Reserve, double-reserve block, issue, reject, expiry, cancel |
+| `--test-ui` | Theme tokens, reusable components and all bundled icons |
+| `--test-main` | Sidebar order/icons, active and hover states, CardLayout navigation and minimum-width layout |
 
 ## VS Code tasks
 
