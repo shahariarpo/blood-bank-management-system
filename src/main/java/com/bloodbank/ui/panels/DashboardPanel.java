@@ -7,10 +7,15 @@ import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.AlertItem;
 import com.bloodbank.ui.components.BloodGroupCard;
 import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.QuickActionCard;
 import com.bloodbank.ui.components.RoundedPanel;
 import com.bloodbank.ui.components.SectionHeader;
 import com.bloodbank.ui.components.StatCard;
 import com.bloodbank.ui.components.StatusBadge;
+import com.bloodbank.ui.dialogs.DonationDialog;
+import com.bloodbank.ui.dialogs.DonorDialog;
+import com.bloodbank.ui.dialogs.PatientDialog;
+import com.bloodbank.ui.dialogs.RequestDialog;
 import com.bloodbank.ui.theme.Icons;
 import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.Validators;
@@ -25,14 +30,17 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Frame;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Window;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -112,6 +120,13 @@ public class DashboardPanel extends JPanel {
         body.add(metrics);
         body.add(Box.createVerticalStrut(14));
 
+        JPanel quickActionsSection = createQuickActionsSection();
+        quickActionsSection.setAlignmentX(LEFT_ALIGNMENT);
+        quickActionsSection.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                quickActionsSection.getPreferredSize().height));
+        body.add(quickActionsSection);
+        body.add(Box.createVerticalStrut(14));
+
         JPanel inventorySection = createInventorySection();
         inventorySection.setAlignmentX(LEFT_ALIGNMENT);
         inventorySection.setMaximumSize(new Dimension(Integer.MAX_VALUE,
@@ -183,6 +198,23 @@ public class DashboardPanel extends JPanel {
         return header;
     }
 
+    private JPanel createQuickActionsSection() {
+        JPanel grid = new JPanel(new GridLayout(1, 4, 12, 12));
+        grid.setOpaque(false);
+        grid.add(new QuickActionCard("Add donors", "Register a donor",
+                Icons.DONORS, Theme.TEXT, this::openAddDonor));
+        grid.add(new QuickActionCard("Add patient", "Register a patient",
+                Icons.PATIENTS, Theme.TEXT, this::openAddPatient));
+        grid.add(new QuickActionCard("Add donation", "Record a donation",
+                Icons.DONATIONS, Theme.ACCENT, this::openAddDonation));
+        grid.add(new QuickActionCard("Add request", "Create a request",
+                Icons.REQUESTS, Theme.ACCENT, this::openAddRequest));
+
+        SectionHeader header = new SectionHeader("Quick actions",
+                Icons.ADD, Theme.ACCENT, null);
+        return createCardSection(header, grid);
+    }
+
     private JPanel createInventorySection() {
         JPanel grid = new JPanel(new GridLayout(1, 8, 10, 10));
         grid.setOpaque(false);
@@ -247,6 +279,35 @@ public class DashboardPanel extends JPanel {
             onOpenInventory.accept(bloodGroup, status);
         } else {
             navigateTo(MainView.INVENTORY);
+        }
+    }
+
+    private Frame ownerFrame() {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        return window instanceof Frame frame ? frame : null;
+    }
+
+    private void openAddDonor() {
+        if (new DonorDialog(ownerFrame(), null).isSaved()) {
+            loadData();
+        }
+    }
+
+    private void openAddPatient() {
+        if (new PatientDialog(ownerFrame(), null).isSaved()) {
+            loadData();
+        }
+    }
+
+    private void openAddDonation() {
+        if (new DonationDialog(ownerFrame()).isSaved()) {
+            loadData();
+        }
+    }
+
+    private void openAddRequest() {
+        if (new RequestDialog(ownerFrame()).isSaved()) {
+            loadData();
         }
     }
 
@@ -333,36 +394,7 @@ public class DashboardPanel extends JPanel {
 
         alertsContent.add(Box.createVerticalStrut(10));
 
-        // 2. Low Stock
-        addAlertHeading("Low stock (" + ReportService.LOW_STOCK_THRESHOLD + " units or fewer)",
-                Icons.ALERT_CIRCLE,
-                data.getLowStockByGroup().isEmpty() ? Theme.SUCCESS : Theme.WARNING_TEXT);
-        if (data.getAvailableUnits() == 0) {
-            addAlertNote("No available stock recorded.");
-        } else if (data.getLowStockByGroup().isEmpty()) {
-            alertsContent.add(new AlertItem(
-                    Icons.ALERT_CIRCLE, Theme.SUCCESS, Theme.SUCCESS_SOFT,
-                    "All blood groups have healthy stock.",
-                    new StatusBadge("Healthy", StatusBadge.Tone.SUCCESS), null));
-        } else {
-            data.getLowStockByGroup().forEach((group, count) -> {
-                boolean out = count == 0;
-                Color accent = out ? Theme.DANGER : Theme.WARNING_TEXT;
-                Color bg = out ? Theme.DANGER_SOFT : Theme.WARNING_SOFT;
-                StatusBadge badge = new StatusBadge(
-                        out ? "Out of stock" : "Low stock",
-                        out ? StatusBadge.Tone.DANGER : StatusBadge.Tone.WARNING);
-                alertsContent.add(new AlertItem(
-                        Icons.ALERT_CIRCLE, accent, bg,
-                        stockText(group, count), badge,
-                        () -> openInventory(group, "AVAILABLE")));
-                alertsContent.add(Box.createVerticalStrut(4));
-            });
-        }
-
-        alertsContent.add(Box.createVerticalStrut(10));
-
-        // 3. Expiring Soon
+        // 2. Expiring Soon
         addAlertHeading("Expiring within " + EXPIRY_WINDOW_DAYS + " days",
                 Icons.CLOCK,
                 data.getExpiringSoon().isEmpty() ? Theme.TEXT_MUTED : Theme.WARNING_TEXT);
@@ -383,13 +415,6 @@ public class DashboardPanel extends JPanel {
         }
 
         finishAlerts();
-    }
-
-    private String stockText(String group, int count) {
-        if (count == 0) {
-            return group + " - out of stock";
-        }
-        return group + " - " + count + (count == 1 ? " unit left" : " units left");
     }
 
     private String expiryText(BloodUnit unit) {

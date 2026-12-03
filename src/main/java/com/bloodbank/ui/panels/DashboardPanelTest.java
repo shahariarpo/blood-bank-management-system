@@ -4,6 +4,7 @@ import com.bloodbank.database.DatabaseConnection;
 import com.bloodbank.database.DatabaseInitializer;
 import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.components.BloodGroupCard;
+import com.bloodbank.ui.components.QuickActionCard;
 import com.bloodbank.ui.components.StatCard;
 import com.bloodbank.ui.theme.Theme;
 
@@ -263,6 +264,14 @@ public final class DashboardPanelTest {
         check("Every metric card has an icon",
                 cards.stream().allMatch(DashboardPanelTest::hasIcon));
 
+        List<QuickActionCard> quickActions = findAll(panel, QuickActionCard.class);
+        check("Quick actions section is present", findLabel(panel, "Quick actions") != null);
+        check("Four quick action cards", quickActions.size() == 4);
+        check("Quick action card titles",
+                quickActions.stream().map(QuickActionCard::getTitleText).toList()
+                        .equals(List.of("Add donors", "Add patient",
+                                "Add donation", "Add request")));
+
         List<BloodGroupCard> groupCards = findAll(panel, BloodGroupCard.class);
         check("Inventory overview is present", !groupCards.isEmpty());
         check("Inventory overview lists every blood group", groupCards.size() == 8);
@@ -296,13 +305,9 @@ public final class DashboardPanelTest {
 
         check("Expired-units heading rendered",
                 findLabel(panel, "Expired units") != null);
-        check("Low-stock heading rendered",
+        check("Low-stock heading is removed",
                 findLabel(panel, "Low stock (" + ReportService.LOW_STOCK_THRESHOLD
-                        + " units or fewer)") != null);
-        check("Low-stock A+ row rendered",
-                findLabel(panel, "A+ - 1 unit left") != null);
-        check("Out-of-stock O- row rendered",
-                findLabel(panel, "O- - out of stock") != null);
+                        + " units or fewer)") == null);
         check("Expired-unit alert rendered",
                 findLabel(panel, "1 expired unit(s) need attention.") != null);
         check("Expiring heading rendered",
