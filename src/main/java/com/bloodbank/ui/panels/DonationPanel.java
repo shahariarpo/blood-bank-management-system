@@ -5,9 +5,11 @@ import com.bloodbank.service.DonationService;
 import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.ModernTable;
 import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.DonationDialog;
 import com.bloodbank.ui.dialogs.DonationProcessDialog;
+import com.bloodbank.ui.theme.Icons;
 import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.Box;
@@ -19,6 +21,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
@@ -60,6 +63,7 @@ public class DonationPanel extends JPanel {
 
         screeningFilter.addItem("ALL");
         DonationService.SCREENING_STATUSES.forEach(screeningFilter::addItem);
+        addButton.setIcon(Icons.get(Icons.ADD, 16, Color.WHITE));
 
         JPanel top = new JPanel(new BorderLayout());
         top.add(UIComponents.createPageHeader(
@@ -74,15 +78,19 @@ public class DonationPanel extends JPanel {
         table.getColumnModel().getColumn(2).setPreferredWidth(70);
         table.getColumnModel().getColumn(3).setPreferredWidth(100);
         table.getColumnModel().getColumn(4).setPreferredWidth(80);
-        table.getColumnModel().getColumn(5).setPreferredWidth(100);
+        table.getColumnModel().getColumn(5).setPreferredWidth(115);
         table.getColumnModel().getColumn(6).setPreferredWidth(220);
+        if (table instanceof ModernTable modernTable) {
+            modernTable.setStatusColumn(5);
+        }
         table.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 updateActionButtons();
             }
         });
         JPanel body = UIComponents.createPageBody();
-        body.add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        body.add(UIComponents.createSection(
+                "Donation records", UIComponents.createScrollPane(table)), BorderLayout.CENTER);
         add(body, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadDonations());

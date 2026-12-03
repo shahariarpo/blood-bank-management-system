@@ -5,10 +5,14 @@ import com.bloodbank.model.BloodUnit;
 import com.bloodbank.service.IssueService;
 import com.bloodbank.service.ReservationService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernTable;
+import com.bloodbank.ui.components.ModernTextField;
+import com.bloodbank.ui.components.RoundedPanel;
+import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.BloodCompatibility;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
@@ -17,13 +21,12 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -42,7 +45,7 @@ public class IssueDialog extends JDialog {
     };
 
     private final BloodRequest request;
-    private final JTextField quantityField;
+    private final ModernTextField quantityField;
     private final JCheckBox allowPartial = new JCheckBox("Allow partial issue");
     private final JLabel eligibleLabel = UIComponents.createSubtitle("Checking eligible units...");
     private final JLabel compatibilityLabel;
@@ -57,18 +60,25 @@ public class IssueDialog extends JDialog {
     public IssueDialog(Frame owner, BloodRequest request) {
         super(owner, "Issue blood for request #" + request.getRequestId(), true);
         this.request = request;
-        this.quantityField = new JTextField(String.valueOf(request.getQuantity()), 12);
+        this.quantityField = new ModernTextField(12);
+        this.quantityField.setText(String.valueOf(request.getQuantity()));
         this.compatibilityLabel = UIComponents.createSubtitle(
                 "Eligible donor groups: "
                         + String.join(", ", BloodCompatibility.compatibleDonorGroups(
                                 request.getBloodGroup())));
 
-        setSize(760, 520);
-        setMinimumSize(new Dimension(700, 480));
+        setSize(760, 560);
+        setMinimumSize(new Dimension(700, 500));
         setLocationRelativeTo(owner);
+        getContentPane().setBackground(Theme.BACKGROUND);
         setLayout(new BorderLayout());
-        add(buildDetails(), BorderLayout.NORTH);
-        add(createPreview(), BorderLayout.CENTER);
+
+        JPanel content = new JPanel(new BorderLayout(0, 12));
+        content.setBackground(Theme.BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(16, 20, 8, 20));
+        content.add(buildDetails(), BorderLayout.NORTH);
+        content.add(createPreview(), BorderLayout.CENTER);
+        add(content, BorderLayout.CENTER);
         add(buildButtons(), BorderLayout.SOUTH);
 
         loadEligibleUnits();
@@ -76,11 +86,11 @@ public class IssueDialog extends JDialog {
     }
 
     private JPanel buildDetails() {
-        JPanel details = new JPanel(new GridBagLayout());
-        details.setBackground(Color.WHITE);
-        details.setBorder(BorderFactory.createEmptyBorder(18, 24, 8, 24));
+        RoundedPanel details = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
+        details.setLayout(new GridBagLayout());
+        details.setBorder(BorderFactory.createEmptyBorder(16, 20, 14, 20));
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(4, 6, 4, 6);
+        c.insets = new Insets(4, 6, 4, 8);
         c.anchor = GridBagConstraints.LINE_END;
 
         addRow(details, c, 0, "Request:", "#" + request.getRequestId());
@@ -110,16 +120,20 @@ public class IssueDialog extends JDialog {
         previewTable.getColumnModel().getColumn(1).setPreferredWidth(70);
         previewTable.getColumnModel().getColumn(2).setPreferredWidth(130);
         previewTable.getColumnModel().getColumn(3).setPreferredWidth(110);
-        previewTable.getColumnModel().getColumn(4).setPreferredWidth(90);
-        JScrollPane scroll = new JScrollPane(previewTable);
+        previewTable.getColumnModel().getColumn(4).setPreferredWidth(110);
+        if (previewTable instanceof ModernTable modernTable) {
+            modernTable.setStatusColumn(4);
+        }
+        JScrollPane scroll = UIComponents.createScrollPane(previewTable);
         scroll.setPreferredSize(new Dimension(700, 190));
         return UIComponents.createSection("Eligible units (FEFO order)", scroll);
     }
 
     private JPanel buildButtons() {
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.setBorder(BorderFactory.createEmptyBorder(10, 20, 18, 20));
-        JButton cancelButton = new JButton("Cancel");
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.setBackground(Theme.BACKGROUND);
+        buttons.setBorder(BorderFactory.createEmptyBorder(8, 20, 18, 20));
+        JButton cancelButton = new ModernButton("Cancel", ModernButton.Variant.GHOST);
         cancelButton.addActionListener(event -> dispose());
         issueButton.addActionListener(event -> issue());
         issueButton.setEnabled(false);
@@ -136,13 +150,22 @@ public class IssueDialog extends JDialog {
         c.weightx = 0;
         c.fill = GridBagConstraints.NONE;
         c.anchor = GridBagConstraints.LINE_END;
-        panel.add(new JLabel(label), c);
+        JLabel key = new JLabel(label);
+        key.setFont(Theme.font(Font.BOLD, 12));
+        key.setForeground(Theme.TEXT_MUTED);
+        panel.add(key, c);
         c.gridx = 1;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
         c.anchor = GridBagConstraints.LINE_START;
-        panel.add(value instanceof java.awt.Component
-                ? (java.awt.Component) value : new JLabel(String.valueOf(value)), c);
+        if (value instanceof java.awt.Component comp) {
+            panel.add(comp, c);
+        } else {
+            JLabel val = new JLabel(String.valueOf(value));
+            val.setFont(Theme.font(Font.PLAIN, 13));
+            val.setForeground(Theme.TEXT);
+            panel.add(val, c);
+        }
     }
 
     private void loadEligibleUnits() {

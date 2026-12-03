@@ -6,11 +6,14 @@ import com.bloodbank.service.IssueService;
 import com.bloodbank.service.RequestService;
 import com.bloodbank.service.ReservationService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ConfirmDialog;
 import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.ModernTable;
 import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.IssueDialog;
 import com.bloodbank.ui.dialogs.RequestDialog;
+import com.bloodbank.ui.theme.Icons;
 import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.Box;
@@ -24,6 +27,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -80,6 +84,7 @@ public class RequestPanel extends JPanel {
 
         statusFilter.addItem("ALL");
         RequestService.STATUSES.forEach(statusFilter::addItem);
+        addButton.setIcon(Icons.get(Icons.ADD, 16, Color.WHITE));
 
         JPanel top = new JPanel(new BorderLayout());
         top.add(UIComponents.createPageHeader(
@@ -91,7 +96,12 @@ public class RequestPanel extends JPanel {
 
         requestTable.getColumnModel().getColumn(0).setPreferredWidth(50);
         requestTable.getColumnModel().getColumn(1).setPreferredWidth(140);
-        requestTable.getColumnModel().getColumn(8).setPreferredWidth(150);
+        requestTable.getColumnModel().getColumn(7).setPreferredWidth(110);
+        requestTable.getColumnModel().getColumn(8).setPreferredWidth(155);
+        if (requestTable instanceof ModernTable modernTable) {
+            modernTable.setStatusColumn(7);
+            modernTable.setStatusColumn(8);
+        }
         requestTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 updateActionButtons();
@@ -324,12 +334,10 @@ public class RequestPanel extends JPanel {
         if (request == null) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(this,
+        if (!ConfirmDialog.confirm(this, "Confirm approval",
                 "Approve request #" + request.getRequestId()
                         + "? Compatible FEFO units will be reserved and removed from "
-                        + "available inventory.",
-                "Confirm approval", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) {
+                        + "available inventory.")) {
             return;
         }
 
@@ -367,11 +375,9 @@ public class RequestPanel extends JPanel {
         if (request == null) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(this,
+        if (!ConfirmDialog.confirm(this, "Confirm rejection",
                 "Reject request #" + request.getRequestId()
-                        + "? Any reservation will be released.",
-                "Confirm rejection", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) {
+                        + "? Any reservation will be released.")) {
             return;
         }
         runAction(() -> RequestService.reject(request.getRequestId()));
@@ -382,11 +388,9 @@ public class RequestPanel extends JPanel {
         if (request == null) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(this,
+        if (!ConfirmDialog.confirm(this, "Confirm cancellation",
                 "Cancel request #" + request.getRequestId()
-                        + "? Any reservation will be released.",
-                "Confirm cancellation", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) {
+                        + "? Any reservation will be released.")) {
             return;
         }
         runAction(() -> RequestService.cancel(request.getRequestId()));

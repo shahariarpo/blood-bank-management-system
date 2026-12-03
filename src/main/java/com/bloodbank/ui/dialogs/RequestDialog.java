@@ -5,21 +5,25 @@ import com.bloodbank.model.Patient;
 import com.bloodbank.service.PatientService;
 import com.bloodbank.service.RequestService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.ModernTextField;
+import com.bloodbank.ui.components.RoundedPanel;
+import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.Validators;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -34,32 +38,42 @@ import java.util.concurrent.ExecutionException;
 /** Form for creating a blood request. */
 public class RequestDialog extends JDialog {
 
-    private final JComboBox<String> patientCombo = new JComboBox<>();
+    private final ModernComboBox<String> patientCombo = new ModernComboBox<>();
     private final Map<String, Patient> patientsByLabel = new LinkedHashMap<>();
-    private final JComboBox<String> bloodGroupCombo =
-            new JComboBox<>(Validators.BLOOD_GROUPS.toArray(new String[0]));
-    private final JTextField quantityField = new JTextField("1", 12);
-    private final JTextField dateField = new JTextField(LocalDate.now().toString(), 14);
-    private final JComboBox<String> priorityCombo =
-            new JComboBox<>(RequestService.PRIORITIES.toArray(new String[0]));
+    private final ModernComboBox<String> bloodGroupCombo =
+            new ModernComboBox<>(Validators.BLOOD_GROUPS.toArray(new String[0]));
+    private final ModernTextField quantityField = new ModernTextField(12);
+    private final ModernTextField dateField = new ModernTextField(14);
+    private final ModernComboBox<String> priorityCombo =
+            new ModernComboBox<>(RequestService.PRIORITIES.toArray(new String[0]));
     private final JButton saveButton = UIComponents.createPrimaryButton("Save request");
 
     private boolean saved;
 
     public RequestDialog(Frame owner) {
         super(owner, "New blood request", true);
+        quantityField.setText("1");
+        dateField.setText(LocalDate.now().toString());
         buildUi();
         pack();
-        setSize(640, 360);
-        setMinimumSize(new Dimension(560, 330));
+        setSize(640, 390);
+        setMinimumSize(new Dimension(560, 360));
         setLocationRelativeTo(owner);
         loadPatients();
         setVisible(true);
     }
 
     private void buildUi() {
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(20, 24, 12, 24));
+        getContentPane().setBackground(Theme.BACKGROUND);
+        setLayout(new BorderLayout());
+
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setBackground(Theme.BACKGROUND);
+        wrapper.setBorder(BorderFactory.createEmptyBorder(16, 20, 8, 20));
+
+        RoundedPanel form = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
+        form.setLayout(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(6, 6, 6, 6);
         c.anchor = GridBagConstraints.LINE_END;
@@ -69,7 +83,8 @@ public class RequestDialog extends JDialog {
         addField(form, c, 2, "Quantity (units):", quantityField);
         addField(form, c, 3, "Date (yyyy-MM-dd):", dateField);
         addField(form, c, 4, "Priority:", priorityCombo);
-        add(form, BorderLayout.CENTER);
+        wrapper.add(form, BorderLayout.CENTER);
+        add(wrapper, BorderLayout.CENTER);
 
         patientCombo.addActionListener(event -> {
             Patient patient = patientsByLabel.get(patientCombo.getSelectedItem());
@@ -78,12 +93,13 @@ public class RequestDialog extends JDialog {
             }
         });
 
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new ModernButton("Cancel", ModernButton.Variant.GHOST);
         cancelButton.addActionListener(event -> dispose());
         saveButton.addActionListener(event -> save());
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.setBorder(BorderFactory.createEmptyBorder(8, 24, 20, 24));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.setBackground(Theme.BACKGROUND);
+        buttons.setBorder(BorderFactory.createEmptyBorder(8, 20, 18, 20));
         buttons.add(cancelButton);
         buttons.add(saveButton);
         add(buttons, BorderLayout.SOUTH);
@@ -97,7 +113,10 @@ public class RequestDialog extends JDialog {
         c.weightx = 0;
         c.fill = GridBagConstraints.NONE;
         c.anchor = GridBagConstraints.LINE_END;
-        panel.add(new JLabel(label), c);
+        JLabel title = new JLabel(label);
+        title.setFont(Theme.font(Font.BOLD, 12));
+        title.setForeground(Theme.TEXT_MUTED);
+        panel.add(title, c);
         c.gridx = 1;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;

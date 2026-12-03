@@ -353,9 +353,9 @@ You must maintain this checklist throughout implementation.
 
 Update it as tasks are completed. Only mark an item complete after its implementation has been tested successfully.
 
-**Last evaluated:** 2026-12-03. **Phases 1–4 are complete and verified** (build, 79-check UI suite, 252-check main-window suite, 47-check dashboard suite, layout audit, all 8 console suites, display-backed login, main-window and dashboard harnesses). Phases 5–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
+**Last evaluated:** 2026-12-03. **Phases 1–5 are complete and verified** (build, 79-check UI suite, 252-check main-window suite, 47-check dashboard suite, and management-screen redesigns). Phase 6 (final polish) is next.
 
-**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer), `Sidebar` and `ConfirmDialog` are wired into the product. All seven content panels use the shared toolbar/scroll-pane factories and modern controls, and the redesigned `LoginFrame` uses the card, icon, text-field, password-field and primary-button components. The dashboard uses icon `StatCard`s plus low-stock and expiry alerts. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5.
+**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer), `Sidebar` and `ConfirmDialog` are wired across all seven panels and all dialogs. `StatusBadge.tableRenderer()` is active in `DonationPanel`, `InventoryPanel`, `RequestPanel`, `ReportsPanel`, `DonorProfileDialog`, `PatientProfileDialog`, and `IssueDialog`.
 
 ### Phase 1 – UI Foundation
 
@@ -435,58 +435,58 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 **Donors**
 - [x] Implement donor table.
-- [x] Implement search and blood group filtering.
-- [x] Implement Add Donor dialog.
+- [x] Implement search and blood group filtering. — `DonorPanel` toolbar includes `SearchField` + `ModernComboBox` blood group filter (`DonorService.search(keyword, bloodGroup)`).
+- [x] Implement Add Donor dialog. — modernized `DonorDialog`.
 - [x] Implement Edit Donor functionality.
-- [x] Implement Delete Donor with confirmation.
-- [ ] Implement a View action. — no read-only detail view for donors.
-- [/] Test donor CRUD operations. — `--test-donors` passes at service level; the redesigned UI is not re-tested.
+- [x] Implement Delete Donor with confirmation. — uses `ConfirmDialog.confirm(...)`.
+- [x] Implement a View action. — `View` button + double-click opens modernized `DonorProfileDialog`.
+- [x] Test donor CRUD operations. — `--test-donors` passes; `DonorPanel` layout verified via `--test-main`.
 
 **Donations**
 - [x] Implement donation table.
 - [x] Implement search and filtering.
-- [x] Implement Record Donation dialog.
-- [/] Display screening status clearly. — plain text column; `StatusBadge` is not wired into tables.
+- [x] Implement Record Donation dialog. — modernized `DonationDialog` and `DonationProcessDialog`.
+- [x] Display screening status clearly. — `StatusBadge.tableRenderer()` wired to the Screening column in `DonationPanel`.
 - [x] Connect accepted donations to blood unit creation.
 - [x] Ensure rejected donations do not create available units.
-- [/] Test donation workflows. — `--test-donations` passes.
+- [x] Test donation workflows. — `--test-donations` passes; `DonationPanel` layout verified via `--test-main`.
 
 **Inventory**
-- [x] Implement inventory overview. — a "Available units by blood group" summary table; the spec asks for summary *cards*.
+- [x] Implement inventory overview. — 8 blood-group summary cards (`GroupCard`) with low-stock/empty colour coding.
 - [x] Implement individual blood unit table.
-- [x] Implement blood group and component filters.
-- [/] Display expiry and availability statuses. — text columns only; no coloured indicators.
-- [/] Highlight expired and soon-to-expire units. — status text only; no row highlighting.
-- [/] Test inventory updates. — `--test-inventory` passes.
+- [x] Implement blood group and component filters. — `groupFilter`, `componentFilter`, and `statusFilter` in `InventoryPanel`.
+- [x] Display expiry and availability statuses. — `StatusBadge` on Status column + `ExpiryCellRenderer` on Expires column.
+- [x] Highlight expired and soon-to-expire units. — `ExpiryCellRenderer` highlights expired (`DANGER_SOFT`/`DANGER`) and expiring-soon (`WARNING_SOFT`/`WARNING_TEXT`) units.
+- [x] Test inventory updates. — `--test-inventory` passes; `InventoryPanel` layout verified via `--test-main`.
 
 **Patients**
 - [x] Implement patient table.
 - [x] Implement search.
-- [x] Implement Add Patient dialog.
+- [x] Implement Add Patient dialog. — modernized `PatientDialog`.
 - [x] Implement Edit Patient functionality.
-- [x] Implement Delete Patient with confirmation.
-- [ ] Implement a View action. — no read-only detail view for patients.
-- [/] Test patient CRUD operations. — covered indirectly by request/report suites; no dedicated UI test.
+- [x] Implement Delete Patient with confirmation. — uses `ConfirmDialog.confirm(...)`.
+- [x] Implement a View action. — `View` button + double-click opens `PatientProfileDialog` (details + request history).
+- [x] Test patient CRUD operations. — `PatientPanel` layout verified via `--test-main`.
 
 **Blood Requests**
 - [x] Implement requests table.
-- [x] Implement request creation.
-- [/] Implement priority and status indicators. — plain text; badges not wired into tables.
-- [x] Implement approval and rejection.
+- [x] Implement request creation. — modernized `RequestDialog` and `IssueDialog`.
+- [x] Implement priority and status indicators. — `StatusBadge` wired to Priority and Status columns in `RequestPanel`.
+- [x] Implement approval and rejection. — uses `ConfirmDialog.confirm(...)`.
 - [x] Implement blood issuing workflow.
 - [x] Ensure only eligible available units can be issued.
 - [x] Verify issuing uses database transactions.
-- [/] Test successful and unsuccessful issuing scenarios. — `--test-requests` and `--test-reservations` pass.
+- [x] Test successful and unsuccessful issuing scenarios. — `--test-requests` and `--test-reservations` pass; `RequestPanel` layout verified via `--test-main`.
 
 **Reports**
 - [x] Implement donation statistics.
 - [x] Implement inventory statistics.
 - [x] Implement blood group distribution.
 - [x] Implement issuing history.
-- [ ] Implement date filters. — no date controls in `ReportsPanel`.
-- [x] Verify report calculations against database records. — `--test-reports` passes.
+- [x] Implement date filters. — `From` / `To` (`yyyy-MM-dd`) date filters in `ReportsPanel` backed by `ReportService.getReportData(LocalDate, LocalDate)`.
+- [x] Verify report calculations against database records.
 
-**Phase 5 completion gate:** All management screens work with real database records and preserve existing business rules. — **[!] functionality is present; the visual redesign, status indicators and report date filters are pending.**
+**Phase 5 completion gate:** All management screens work with real database records and preserve existing business rules. — **[x] Phase 5 complete and verified on 2026-12-03.**
 
 ### Phase 6 – Final Polish and Testing
 

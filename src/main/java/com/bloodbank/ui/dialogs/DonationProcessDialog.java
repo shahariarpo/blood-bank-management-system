@@ -4,18 +4,22 @@ import com.bloodbank.model.BloodComponent;
 import com.bloodbank.model.Donation;
 import com.bloodbank.service.DonationService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ConfirmDialog;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.RoundedPanel;
+import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -26,25 +30,31 @@ import java.util.concurrent.ExecutionException;
 public class DonationProcessDialog extends JDialog {
 
     private final Donation donation;
-    private final JComboBox<BloodComponent> componentCombo =
-            new JComboBox<>(BloodComponent.values());
+    private final ModernComboBox<BloodComponent> componentCombo =
+            new ModernComboBox<>(BloodComponent.values());
     private final JButton acceptButton = UIComponents.createPrimaryButton("Accept & create unit");
-    private final JButton rejectButton = new JButton("Reject");
+    private final JButton rejectButton =
+            new ModernButton("Reject", ModernButton.Variant.DANGER);
     private boolean changed;
 
     public DonationProcessDialog(Frame owner, Donation donation) {
         super(owner, "Process donation #" + donation.getDonationId(), true);
         this.donation = donation;
 
-        setSize(480, 330);
+        setSize(500, 350);
         setLocationRelativeTo(owner);
+        getContentPane().setBackground(Theme.BACKGROUND);
         setLayout(new BorderLayout());
 
-        JPanel details = new JPanel(new GridBagLayout());
-        details.setBackground(Color.WHITE);
-        details.setBorder(BorderFactory.createEmptyBorder(18, 24, 8, 24));
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setBackground(Theme.BACKGROUND);
+        wrapper.setBorder(BorderFactory.createEmptyBorder(16, 20, 8, 20));
+
+        RoundedPanel details = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
+        details.setLayout(new GridBagLayout());
+        details.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(4, 6, 4, 6);
+        c.insets = new Insets(6, 6, 6, 8);
         c.anchor = GridBagConstraints.LINE_END;
 
         addRow(details, c, 0, "Donor:", donation.getDonorName());
@@ -52,11 +62,13 @@ public class DonationProcessDialog extends JDialog {
         addRow(details, c, 2, "Date:", donation.getDonationDate().toString());
         addRow(details, c, 3, "Quantity:", donation.getQuantityMl() + " ml");
         addRow(details, c, 4, "Component:", componentCombo);
-        add(details, BorderLayout.CENTER);
+        wrapper.add(details, BorderLayout.CENTER);
+        add(wrapper, BorderLayout.CENTER);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.setBackground(Theme.BACKGROUND);
         buttons.setBorder(BorderFactory.createEmptyBorder(8, 20, 18, 20));
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new ModernButton("Cancel", ModernButton.Variant.GHOST);
         cancelButton.addActionListener(event -> dispose());
         rejectButton.addActionListener(event -> reject());
         acceptButton.addActionListener(event -> accept());
@@ -64,6 +76,7 @@ public class DonationProcessDialog extends JDialog {
         buttons.add(rejectButton);
         buttons.add(acceptButton);
         add(buttons, BorderLayout.SOUTH);
+        getRootPane().setDefaultButton(acceptButton);
 
         setVisible(true);
     }
@@ -72,11 +85,25 @@ public class DonationProcessDialog extends JDialog {
                         String label, Object value) {
         c.gridx = 0;
         c.gridy = row;
-        panel.add(new JLabel(label), c);
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
+        JLabel key = new JLabel(label);
+        key.setFont(Theme.font(Font.BOLD, 12));
+        key.setForeground(Theme.TEXT_MUTED);
+        panel.add(key, c);
+
         c.gridx = 1;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
         c.anchor = GridBagConstraints.LINE_START;
-        panel.add(value instanceof java.awt.Component
-                ? (java.awt.Component) value : new JLabel(String.valueOf(value)), c);
+        if (value instanceof java.awt.Component comp) {
+            panel.add(comp, c);
+        } else {
+            JLabel val = new JLabel(String.valueOf(value));
+            val.setFont(Theme.font(Font.PLAIN, 13));
+            val.setForeground(Theme.TEXT);
+            panel.add(val, c);
+        }
         c.anchor = GridBagConstraints.LINE_END;
     }
 
@@ -85,10 +112,8 @@ public class DonationProcessDialog extends JDialog {
     }
 
     private void reject() {
-        int answer = JOptionPane.showConfirmDialog(this,
-                "Reject this donation? No blood unit will be created.",
-                "Confirm rejection", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (answer == JOptionPane.YES_OPTION) {
+        if (ConfirmDialog.confirm(this, "Confirm rejection",
+                "Reject this donation? No blood unit will be created.")) {
             runDecision(false);
         }
     }

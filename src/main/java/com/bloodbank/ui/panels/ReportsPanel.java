@@ -8,8 +8,14 @@ import com.bloodbank.service.BackupService;
 import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernTable;
+import com.bloodbank.ui.components.ModernTextField;
+import com.bloodbank.ui.components.RoundedPanel;
 import com.bloodbank.ui.components.StatCard;
+import com.bloodbank.ui.theme.Icons;
+import com.bloodbank.ui.theme.Theme;
 
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -22,33 +28,38 @@ import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
+import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-/** Real reports screen with live figures, histories and SQLite backup. */
+/** Real reports screen with live figures, date filtering, histories and SQLite backup. */
 public class ReportsPanel extends JPanel {
 
-    private final StatCard donorCard =
-            UIComponents.createStatCard("Total donors", "…", UIComponents.DARK);
-    private final StatCard patientCard =
-            UIComponents.createStatCard("Total patients", "…", UIComponents.DARK);
-    private final StatCard donationCard =
-            UIComponents.createStatCard("Total donations", "…", UIComponents.RED);
-    private final StatCard acceptedCard =
-            UIComponents.createStatCard("Accepted donations", "…", UIComponents.DARK);
-    private final StatCard issuedCard =
-            UIComponents.createStatCard("Issued units", "…", UIComponents.RED);
-    private final StatCard expiredCard =
-            UIComponents.createStatCard("Expired units", "…", UIComponents.RED);
-    private final StatCard reservedCard =
-            UIComponents.createStatCard("Reserved units", "…", UIComponents.RED);
-    private final StatCard pendingCard =
-            UIComponents.createStatCard("Pending requests", "…", UIComponents.DARK);
-    private final StatCard fulfilledCard =
-            UIComponents.createStatCard("Fulfilled requests", "…", UIComponents.DARK);
+    private final StatCard donorCard = UIComponents.createStatCard(
+            "Total donors", "…", UIComponents.DARK, Icons.DONORS);
+    private final StatCard patientCard = UIComponents.createStatCard(
+            "Total patients", "…", UIComponents.DARK, Icons.PATIENTS);
+    private final StatCard donationCard = UIComponents.createStatCard(
+            "Total donations", "…", UIComponents.RED, Icons.DONATIONS);
+    private final StatCard acceptedCard = UIComponents.createStatCard(
+            "Accepted donations", "…", Theme.SUCCESS, Icons.DONATIONS);
+    private final StatCard issuedCard = UIComponents.createStatCard(
+            "Issued units", "…", UIComponents.RED, Icons.INVENTORY);
+    private final StatCard expiredCard = UIComponents.createStatCard(
+            "Expired units", "…", UIComponents.RED, Icons.NOTIFICATIONS);
+    private final StatCard reservedCard = UIComponents.createStatCard(
+            "Reserved units", "…", Theme.INFO, Icons.INVENTORY);
+    private final StatCard pendingCard = UIComponents.createStatCard(
+            "Pending requests", "…", Theme.WARNING_TEXT, Icons.REQUESTS);
+    private final StatCard fulfilledCard = UIComponents.createStatCard(
+            "Fulfilled requests", "…", Theme.SUCCESS, Icons.REQUESTS);
 
     private final JTable inventoryTable = UIComponents.createTable(
             new String[]{"Blood group", "Available units"});
@@ -74,6 +85,12 @@ public class ReportsPanel extends JPanel {
     private final DefaultTableModel reservationModel =
             (DefaultTableModel) reservationTable.getModel();
 
+    private final ModernTextField fromDateField = new ModernTextField(10);
+    private final ModernTextField toDateField = new ModernTextField(10);
+    private final JButton applyFilterButton =
+            new ModernButton("Apply", ModernButton.Variant.SECONDARY);
+    private final JButton clearFilterButton =
+            new ModernButton("Clear", ModernButton.Variant.GHOST);
     private final JButton refreshButton =
             new ModernButton("Refresh", ModernButton.Variant.GHOST);
     private final JButton backupButton = UIComponents.createPrimaryButton("Backup database");
@@ -90,6 +107,8 @@ public class ReportsPanel extends JPanel {
         top.add(createToolbar(), BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
 
+        wireStatusColumns();
+
         JPanel body = UIComponents.createPageBody(new BorderLayout(0, 14));
 
         JPanel metrics = new JPanel(new GridLayout(3, 3, 12, 12));
@@ -104,9 +123,25 @@ public class ReportsPanel extends JPanel {
         metrics.add(pendingCard);
         metrics.add(fulfilledCard);
         body.add(metrics, BorderLayout.NORTH);
-        body.add(createHistoryTabs(), BorderLayout.CENTER);
+
+        RoundedPanel tabsCard = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
+        tabsCard.setLayout(new BorderLayout());
+        tabsCard.setBorder(BorderFactory.createEmptyBorder(10, 14, 14, 14));
+        tabsCard.add(createHistoryTabs(), BorderLayout.CENTER);
+        body.add(tabsCard, BorderLayout.CENTER);
+
+        body.add(statusLabel, BorderLayout.SOUTH);
 
         add(body, BorderLayout.CENTER);
+
+        applyFilterButton.addActionListener(event -> loadData());
+        fromDateField.addActionListener(event -> loadData());
+        toDateField.addActionListener(event -> loadData());
+        clearFilterButton.addActionListener(event -> {
+            fromDateField.setText("");
+            toDateField.setText("");
+            loadData();
+        });
         refreshButton.addActionListener(event -> loadData());
         backupButton.addActionListener(event -> openBackupDialog());
         loadData();
@@ -117,13 +152,73 @@ public class ReportsPanel extends JPanel {
         loadData();
     }
 
+    private void wireStatusColumns() {
+        if (unitStatusTable instanceof ModernTable modern) {
+            modern.setStatusColumn(0);
+        }
+        if (requestStatusTable instanceof ModernTable modern) {
+            modern.setStatusColumn(0);
+        }
+        if (donationTable instanceof ModernTable modern) {
+            modern.setStatusColumn(4);
+        }
+        if (requestTable instanceof ModernTable modern) {
+            modern.setStatusColumn(5);
+            modern.setStatusColumn(6);
+        }
+    }
+
     private JPanel createToolbar() {
-        JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
-        toolbar.add(refreshButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(backupButton);
-        toolbar.add(Box.createHorizontalStrut(12));
-        toolbar.add(statusLabel);
+        JPanel toolbar = UIComponents.createToolbar(new GridBagLayout());
+
+        fromDateField.setPlaceholder("From yyyy-MM-dd");
+        toDateField.setPlaceholder("To yyyy-MM-dd");
+        Dimension dateSize = new Dimension(132, Theme.CONTROL_HEIGHT);
+        fromDateField.setPreferredSize(dateSize);
+        fromDateField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));
+        toDateField.setPreferredSize(dateSize);
+        toDateField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));
+
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = 0;
+        c.insets = new Insets(0, 0, 0, 6);
+        c.anchor = GridBagConstraints.WEST;
+        c.fill = GridBagConstraints.NONE;
+
+        int col = 0;
+        c.gridx = col++;
+        toolbar.add(new JLabel(Icons.get(Icons.CALENDAR, 16, Theme.TEXT_MUTED)), c);
+
+        c.gridx = col++;
+        toolbar.add(fromDateField, c);
+
+        c.gridx = col++;
+        toolbar.add(UIComponents.createSubtitle("to"), c);
+
+        c.gridx = col++;
+        toolbar.add(toDateField, c);
+
+        c.gridx = col++;
+        toolbar.add(applyFilterButton, c);
+
+        c.gridx = col++;
+        toolbar.add(clearFilterButton, c);
+
+        c.gridx = col++;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(Box.createHorizontalGlue(), c);
+
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
+
+        c.gridx = col++;
+        toolbar.add(refreshButton, c);
+
+        c.gridx = col;
+        c.insets = new Insets(0, 0, 0, 0);
+        toolbar.add(backupButton, c);
+
         return toolbar;
     }
 
@@ -139,25 +234,58 @@ public class ReportsPanel extends JPanel {
         return tabs;
     }
 
+    private LocalDate parseDateField(ModernTextField field, String label) {
+        String raw = field.getText().trim();
+        if (raw.isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(raw);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(label + " must be in yyyy-MM-dd format.");
+        }
+    }
+
     private void loadData() {
         if (busy) {
             return;
         }
+        final LocalDate fromDate;
+        final LocalDate toDate;
+        try {
+            fromDate = parseDateField(fromDateField, "From date");
+            toDate = parseDateField(toDateField, "To date");
+            if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+                throw new IllegalArgumentException("From date cannot be after To date.");
+            }
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(),
+                    "Invalid date filter", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         busy = true;
-        refreshButton.setEnabled(false);
+        setToolbarEnabled(false);
         statusLabel.setText("Loading report...");
 
         new SwingWorker<ReportService.ReportData, Void>() {
             @Override
             protected ReportService.ReportData doInBackground() throws Exception {
-                return ReportService.getReportData();
+                return ReportService.getReportData(fromDate, toDate);
             }
 
             @Override
             protected void done() {
                 try {
                     populate(get());
-                    statusLabel.setText("Report loaded from SQLite.");
+                    if (fromDate == null && toDate == null) {
+                        statusLabel.setText("Report loaded from SQLite (all dates).");
+                    } else {
+                        String fromText = fromDate == null ? "start" : fromDate.toString();
+                        String toText = toDate == null ? "today" : toDate.toString();
+                        statusLabel.setText("Filtered report: " + fromText + " to " + toText
+                                + " (stock & donor totals reflect current state).");
+                    }
                 } catch (ExecutionException e) {
                     statusLabel.setText("Could not load report.");
                     JOptionPane.showMessageDialog(ReportsPanel.this,
@@ -168,10 +296,19 @@ public class ReportsPanel extends JPanel {
                     statusLabel.setText("Load interrupted.");
                 } finally {
                     busy = false;
-                    refreshButton.setEnabled(true);
+                    setToolbarEnabled(true);
                 }
             }
         }.execute();
+    }
+
+    private void setToolbarEnabled(boolean enabled) {
+        fromDateField.setEnabled(enabled);
+        toDateField.setEnabled(enabled);
+        applyFilterButton.setEnabled(enabled);
+        clearFilterButton.setEnabled(enabled);
+        refreshButton.setEnabled(enabled);
+        backupButton.setEnabled(enabled);
     }
 
     private void populate(ReportService.ReportData data) {
@@ -272,8 +409,7 @@ public class ReportsPanel extends JPanel {
 
     private void createBackup(Path destination) {
         busy = true;
-        refreshButton.setEnabled(false);
-        backupButton.setEnabled(false);
+        setToolbarEnabled(false);
         statusLabel.setText("Creating backup...");
 
         new SwingWorker<Path, Void>() {
@@ -302,8 +438,7 @@ public class ReportsPanel extends JPanel {
                     statusLabel.setText("Backup interrupted.");
                 } finally {
                     busy = false;
-                    refreshButton.setEnabled(true);
-                    backupButton.setEnabled(true);
+                    setToolbarEnabled(true);
                 }
             }
         }.execute();

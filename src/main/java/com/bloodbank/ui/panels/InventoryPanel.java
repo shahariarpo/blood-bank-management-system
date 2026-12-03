@@ -3,9 +3,12 @@ package com.bloodbank.ui.panels;
 import com.bloodbank.model.BloodComponent;
 import com.bloodbank.model.BloodUnit;
 import com.bloodbank.service.InventoryService;
+import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.ModernTable;
+import com.bloodbank.ui.components.RoundedPanel;
 import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.Validators;
@@ -19,33 +22,43 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-/** Real inventory screen with filters, stock counts, expiry monitoring and quarantine. */
+/** Real inventory screen with filters, summary cards, expiry highlighting and quarantine. */
 public class InventoryPanel extends JPanel {
 
     private static final String[] UNIT_COLUMNS = {
             "ID", "Donation", "Group", "Component", "Collected", "Expires", "Status",
             "Reserved for", "Donor"
     };
-    private static final String[] SUMMARY_COLUMNS = {"Blood group", "Available units"};
-    private static final int EXPIRY_WINDOW_DAYS = 7;
+    private static final int EXPIRY_WINDOW_DAYS = ReportService.EXPIRING_WINDOW_DAYS;
+    private static final String ALL_GROUPS = "All groups";
+    private static final String ALL_COMPONENTS = "All types";
+    private static final String ALL_STATUSES = "All statuses";
 
     private final SearchField searchField = new SearchField();
     private final ModernComboBox<String> groupFilter = new ModernComboBox<>();
+    private final ModernComboBox<String> componentFilter = new ModernComboBox<>();
     private final ModernComboBox<String> statusFilter = new ModernComboBox<>();
     private final JButton searchButton =
             new ModernButton("Search", ModernButton.Variant.SECONDARY);
@@ -60,8 +73,7 @@ public class InventoryPanel extends JPanel {
 
     private final JTable table = UIComponents.createTable(UNIT_COLUMNS);
     private final DefaultTableModel tableModel = (DefaultTableModel) table.getModel();
-    private final JTable summaryTable = UIComponents.createTable(SUMMARY_COLUMNS);
-    private final DefaultTableModel summaryModel = (DefaultTableModel) summaryTable.getModel();
+    private final Map<String, GroupCard> groupCards = new LinkedHashMap<>();
     private final JLabel expiringLabel = UIComponents.createSubtitle("Loading expiry monitor...");
 
     private List<BloodUnit> displayedUnits = new ArrayList<>();
@@ -72,9 +84,15 @@ public class InventoryPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(UIComponents.LIGHT_GREY);
 
-        groupFilter.addItem("ALL");
+        groupFilter.addItem(ALL_GROUPS);
         Validators.BLOOD_GROUPS.forEach(groupFilter::addItem);
-        statusFilter.addItem("ALL");
+
+        componentFilter.addItem(ALL_COMPONENTS);
+        for (BloodComponent component : BloodComponent.values()) {
+            componentFilter.addItem(component.getDisplayName());
+        }
+
+        statusFilter.addItem(ALL_STATUSES);
         InventoryService.STATUSES.forEach(statusFilter::addItem);
 
         JPanel top = new JPanel(new BorderLayout());
@@ -89,13 +107,17 @@ public class InventoryPanel extends JPanel {
 
         table.getColumnModel().getColumn(0).setPreferredWidth(50);
         table.getColumnModel().getColumn(1).setPreferredWidth(70);
-        table.getColumnModel().getColumn(2).setPreferredWidth(70);
+        table.getColumnModel().getColumn(2).setPreferredWidth(65);
         table.getColumnModel().getColumn(3).setPreferredWidth(110);
-        table.getColumnModel().getColumn(4).setPreferredWidth(100);
-        table.getColumnModel().getColumn(5).setPreferredWidth(100);
-        table.getColumnModel().getColumn(6).setPreferredWidth(110);
-        table.getColumnModel().getColumn(7).setPreferredWidth(100);
-        table.getColumnModel().getColumn(8).setPreferredWidth(150);
+        table.getColumnModel().getColumn(4).setPreferredWidth(95);
+        table.getColumnModel().getColumn(5).setPreferredWidth(135);
+        table.getColumnModel().getColumn(6).setPreferredWidth(120);
+        table.getColumnModel().getColumn(7).setPreferredWidth(95);
+        table.getColumnModel().getColumn(8).setPreferredWidth(145);
+        table.getColumnModel().getColumn(5).setCellRenderer(new ExpiryCellRenderer());
+        if (table instanceof ModernTable modernTable) {
+            modernTable.setStatusColumn(6);
+        }
         table.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 updateActionButtons();
@@ -104,14 +126,9 @@ public class InventoryPanel extends JPanel {
         center.add(UIComponents.createSection("Blood units",
                 UIComponents.createScrollPane(table)), BorderLayout.CENTER);
 
-        summaryTable.setRowHeight(24);
-        JComponent summaryScroll = UIComponents.createScrollPane(summaryTable);
-        summaryScroll.setPreferredSize(new Dimension(260, 190));
-
         JPanel bottom = new JPanel(new GridLayout(1, 2, 12, 12));
         bottom.setBackground(UIComponents.LIGHT_GREY);
-        bottom.add(UIComponents.createSection(
-                "Available units by blood group", summaryScroll));
+        bottom.add(createSummaryCardsSection());
         bottom.add(createHealthPanel());
         center.add(bottom, BorderLayout.SOUTH);
 
@@ -121,12 +138,14 @@ public class InventoryPanel extends JPanel {
         searchField.addActionListener(event -> loadUnits());
         clearButton.addActionListener(event -> {
             searchField.setText("");
-            groupFilter.setSelectedItem("ALL");
-            statusFilter.setSelectedItem("ALL");
+            groupFilter.setSelectedItem(ALL_GROUPS);
+            componentFilter.setSelectedItem(ALL_COMPONENTS);
+            statusFilter.setSelectedItem(ALL_STATUSES);
             loadUnits();
         });
         refreshButton.addActionListener(event -> loadUnits());
         groupFilter.addActionListener(event -> loadUnits());
+        componentFilter.addActionListener(event -> loadUnits());
         statusFilter.addActionListener(event -> loadUnits());
         quarantineButton.addActionListener(event -> changeStatus("QUARANTINED"));
         releaseButton.addActionListener(event -> changeStatus("AVAILABLE"));
@@ -146,9 +165,10 @@ public class InventoryPanel extends JPanel {
         JPanel toolbar = UIComponents.createToolbar(new GridBagLayout());
 
         searchField.setPlaceholder("Search units…");
-        searchField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));
-        groupFilter.setPreferredSize(new Dimension(100, Theme.CONTROL_HEIGHT));
-        statusFilter.setPreferredSize(new Dimension(140, Theme.CONTROL_HEIGHT));
+        searchField.setMinimumSize(new Dimension(80, Theme.CONTROL_HEIGHT));
+        groupFilter.setPreferredSize(new Dimension(102, Theme.CONTROL_HEIGHT));
+        componentFilter.setPreferredSize(new Dimension(126, Theme.CONTROL_HEIGHT));
+        statusFilter.setPreferredSize(new Dimension(122, Theme.CONTROL_HEIGHT));
 
         GridBagConstraints constraints = new GridBagConstraints();
         constraints.gridy = 0;
@@ -168,13 +188,10 @@ public class InventoryPanel extends JPanel {
         constraints.fill = GridBagConstraints.NONE;
 
         constraints.gridx = column++;
-        toolbar.add(UIComponents.createSubtitle("Group:"), constraints);
-
-        constraints.gridx = column++;
         toolbar.add(groupFilter, constraints);
 
         constraints.gridx = column++;
-        toolbar.add(UIComponents.createSubtitle("Status:"), constraints);
+        toolbar.add(componentFilter, constraints);
 
         constraints.gridx = column++;
         toolbar.add(statusFilter, constraints);
@@ -184,14 +201,6 @@ public class InventoryPanel extends JPanel {
 
         constraints.gridx = column++;
         toolbar.add(clearButton, constraints);
-
-        constraints.gridx = column++;
-        constraints.weightx = 0.15;
-        constraints.fill = GridBagConstraints.HORIZONTAL;
-        toolbar.add(Box.createHorizontalGlue(), constraints);
-
-        constraints.weightx = 0;
-        constraints.fill = GridBagConstraints.NONE;
 
         constraints.gridx = column;
         constraints.insets = new Insets(0, 0, 0, 0);
@@ -212,35 +221,36 @@ public class InventoryPanel extends JPanel {
         return actions;
     }
 
-    private JPanel createHealthPanel() {
-        JPanel panel = UIComponents.createPanel(Color.WHITE);
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(UIComponents.BORDER),
-                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
+    private JPanel createSummaryCardsSection() {
+        JPanel grid = new JPanel(new GridLayout(2, 4, 8, 8));
+        grid.setOpaque(false);
+        for (String group : Validators.BLOOD_GROUPS) {
+            GroupCard card = new GroupCard(group);
+            groupCards.put(group, card);
+            grid.add(card);
+        }
+        return UIComponents.createSection("Available units by blood group", grid);
+    }
 
-        JLabel title = UIComponents.createSectionTitle("Expiry monitor");
-        title.setAlignmentX(JComponent.LEFT_ALIGNMENT);
+    private JPanel createHealthPanel() {
+        JPanel content = new JPanel();
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setOpaque(false);
+
         expiringLabel.setAlignmentX(JComponent.LEFT_ALIGNMENT);
         JLabel note = UIComponents.createSubtitle(
                 "Expired units are flagged automatically on load.");
         note.setAlignmentX(JComponent.LEFT_ALIGNMENT);
         JLabel fefo = UIComponents.createSubtitle(
-                "Approval reserves FEFO units;");
-        JLabel fefoDetail = UIComponents.createSubtitle(
-                "issuing consumes those holds first.");
+                "Approval reserves FEFO units; issuing consumes those holds first.");
         fefo.setAlignmentX(JComponent.LEFT_ALIGNMENT);
-        fefoDetail.setAlignmentX(JComponent.LEFT_ALIGNMENT);
 
-        panel.add(title);
-        panel.add(Box.createVerticalStrut(8));
-        panel.add(expiringLabel);
-        panel.add(Box.createVerticalStrut(4));
-        panel.add(note);
-        panel.add(Box.createVerticalStrut(4));
-        panel.add(fefo);
-        panel.add(fefoDetail);
-        return panel;
+        content.add(expiringLabel);
+        content.add(Box.createVerticalStrut(6));
+        content.add(note);
+        content.add(Box.createVerticalStrut(6));
+        content.add(fefo);
+        return UIComponents.createSection("Expiry monitor", content);
     }
 
     private void loadUnits() {
@@ -249,14 +259,24 @@ public class InventoryPanel extends JPanel {
         setControlsEnabled(false);
 
         String keyword = searchField.getText();
-        String group = (String) groupFilter.getSelectedItem();
-        String status = (String) statusFilter.getSelectedItem();
+        String groupSelection = (String) groupFilter.getSelectedItem();
+        String group = ALL_GROUPS.equals(groupSelection) ? "ALL" : groupSelection;
+        String componentSelection = (String) componentFilter.getSelectedItem();
+        String statusSelection = (String) statusFilter.getSelectedItem();
+        String status = ALL_STATUSES.equals(statusSelection) ? "ALL" : statusSelection;
 
         new SwingWorker<InventorySnapshot, Void>() {
             @Override
             protected InventorySnapshot doInBackground() throws Exception {
+                List<BloodUnit> units = InventoryService.search(keyword, group, status);
+                if (componentSelection != null && !ALL_COMPONENTS.equals(componentSelection)) {
+                    units = units.stream()
+                            .filter(unit -> componentSelection.equals(
+                                    componentLabel(unit.getComponentType())))
+                            .toList();
+                }
                 return new InventorySnapshot(
-                        InventoryService.search(keyword, group, status),
+                        units,
                         InventoryService.getAvailableCountsByGroup(),
                         InventoryService.findExpiringSoon(EXPIRY_WINDOW_DAYS),
                         InventoryService.getReservedRequestIds());
@@ -282,10 +302,12 @@ public class InventoryPanel extends JPanel {
     }
 
     private void setControlsEnabled(boolean enabled) {
+        searchField.setEnabled(enabled);
         searchButton.setEnabled(enabled);
         clearButton.setEnabled(enabled);
         refreshButton.setEnabled(enabled);
         groupFilter.setEnabled(enabled);
+        componentFilter.setEnabled(enabled);
         statusFilter.setEnabled(enabled);
     }
 
@@ -308,17 +330,17 @@ public class InventoryPanel extends JPanel {
             });
         }
 
-        summaryModel.setRowCount(0);
         for (String group : Validators.BLOOD_GROUPS) {
-            summaryModel.addRow(new Object[]{
-                    group, snapshot.counts.getOrDefault(group, 0)
-            });
+            GroupCard card = groupCards.get(group);
+            if (card != null) {
+                card.setCount(snapshot.counts.getOrDefault(group, 0));
+            }
         }
 
         expiringLabel.setText(snapshot.expiring.size() + " available unit(s) expire within "
                 + EXPIRY_WINDOW_DAYS + " days.");
         expiringLabel.setForeground(snapshot.expiring.isEmpty()
-                ? UIComponents.MUTED : UIComponents.RED);
+                ? Theme.TEXT_MUTED : Theme.DANGER);
     }
 
     private String componentLabel(String raw) {
@@ -382,6 +404,106 @@ public class InventoryPanel extends JPanel {
                 }
             }
         }.execute();
+    }
+
+    /** Compact blood-group inventory card with low-stock colour coding. */
+    private static final class GroupCard extends RoundedPanel {
+        private final JLabel groupLabel;
+        private final JLabel countLabel;
+
+        private GroupCard(String group) {
+            super(Theme.RADIUS, Theme.HEADER_BACKGROUND, false);
+            setLayout(new BorderLayout(0, 2));
+            setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+            setBorderColor(Theme.BORDER);
+
+            groupLabel = new JLabel(group, SwingConstants.LEFT);
+            groupLabel.setFont(Theme.font(Font.BOLD, 12));
+            groupLabel.setForeground(Theme.TEXT_MUTED);
+
+            countLabel = new JLabel("0", SwingConstants.LEFT);
+            countLabel.setFont(Theme.font(Font.BOLD, 18));
+            countLabel.setForeground(Theme.TEXT);
+
+            add(groupLabel, BorderLayout.NORTH);
+            add(countLabel, BorderLayout.CENTER);
+        }
+
+        private void setCount(int count) {
+            countLabel.setText(String.valueOf(count));
+            if (count == 0) {
+                setFillColor(Theme.DANGER_SOFT);
+                setBorderColor(Theme.mix(Theme.DANGER, Theme.BORDER, 0.5f));
+                countLabel.setForeground(Theme.DANGER);
+            } else if (count <= ReportService.LOW_STOCK_THRESHOLD) {
+                setFillColor(Theme.WARNING_SOFT);
+                setBorderColor(Theme.mix(Theme.WARNING, Theme.BORDER, 0.5f));
+                countLabel.setForeground(Theme.WARNING_TEXT);
+            } else {
+                setFillColor(Theme.HEADER_BACKGROUND);
+                setBorderColor(Theme.BORDER);
+                countLabel.setForeground(Theme.TEXT);
+            }
+        }
+    }
+
+    /** Highlights expired and soon-to-expire dates in the units table. */
+    private final class ExpiryCellRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            JLabel label = (JLabel) super.getTableCellRendererComponent(
+                    table, value, isSelected, false, row, column);
+            label.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+            label.setFont(Theme.font(Font.PLAIN, 13));
+            label.setOpaque(true);
+
+            BloodUnit unit = row >= 0 && row < displayedUnits.size()
+                    ? displayedUnits.get(row) : null;
+            boolean hovered = table instanceof ModernTable modern && modern.isRowHovered(row);
+            LocalDate today = LocalDate.now();
+
+            if (unit != null && !"ISSUED".equals(unit.getStatus())) {
+                LocalDate expiry = unit.getExpiryDate();
+                if ("EXPIRED".equals(unit.getStatus()) || !expiry.isAfter(today)) {
+                    label.setText(expiry + " (Expired)");
+                    label.setFont(Theme.font(Font.BOLD, 12));
+                    if (!isSelected) {
+                        label.setBackground(hovered ? Theme.ROW_HOVER : Theme.DANGER_SOFT);
+                        label.setForeground(Theme.DANGER);
+                    } else {
+                        label.setBackground(Theme.ACCENT);
+                        label.setForeground(Color.WHITE);
+                    }
+                    return label;
+                }
+                long daysLeft = ChronoUnit.DAYS.between(today, expiry);
+                if (daysLeft <= EXPIRY_WINDOW_DAYS) {
+                    label.setText(expiry + " (" + daysLeft + "d)");
+                    label.setFont(Theme.font(Font.BOLD, 12));
+                    if (!isSelected) {
+                        label.setBackground(hovered ? Theme.ROW_HOVER : Theme.WARNING_SOFT);
+                        label.setForeground(Theme.WARNING_TEXT);
+                    } else {
+                        label.setBackground(Theme.ACCENT);
+                        label.setForeground(Color.WHITE);
+                    }
+                    return label;
+                }
+            }
+
+            if (isSelected) {
+                label.setBackground(Theme.ACCENT);
+                label.setForeground(Color.WHITE);
+            } else if (hovered) {
+                label.setBackground(Theme.ROW_HOVER);
+                label.setForeground(Theme.TEXT);
+            } else {
+                label.setBackground(row % 2 == 0 ? Theme.CARD : Theme.ROW_ALTERNATE);
+                label.setForeground(Theme.TEXT);
+            }
+            return label;
+        }
     }
 
     private static final class InventorySnapshot {

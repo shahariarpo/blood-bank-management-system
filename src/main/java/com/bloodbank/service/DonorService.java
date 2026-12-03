@@ -25,6 +25,17 @@ public final class DonorService {
                 : DonorDAO.search(keyword.trim());
     }
 
+    public static List<Donor> search(String keyword, String bloodGroup) throws SQLException {
+        List<Donor> donors = search(keyword);
+        if (Validators.isBlank(bloodGroup) || "ALL".equalsIgnoreCase(bloodGroup.trim())) {
+            return donors;
+        }
+        String target = bloodGroup.trim();
+        return donors.stream()
+                .filter(donor -> target.equalsIgnoreCase(donor.getBloodGroup()))
+                .toList();
+    }
+
     public static Optional<Donor> getById(int donorId) throws SQLException {
         return DonorDAO.findById(donorId);
     }

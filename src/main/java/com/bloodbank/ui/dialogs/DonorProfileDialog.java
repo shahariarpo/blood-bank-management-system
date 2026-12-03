@@ -4,19 +4,22 @@ import com.bloodbank.dao.DonationDAO;
 import com.bloodbank.model.Donation;
 import com.bloodbank.model.Donor;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernTable;
+import com.bloodbank.ui.components.RoundedPanel;
+import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -24,72 +27,87 @@ import java.awt.Insets;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-/** Shows one donor's details and their donation history. */
+/** Read-only donor detail view with their donation history. */
 public class DonorProfileDialog extends JDialog {
 
     private final Donor donor;
-    private final DefaultTableModel historyModel = new DefaultTableModel(
-            new String[]{"ID", "Date", "Qty (ml)", "Screening", "Notes"}, 0) {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
-        }
-    };
+    private final ModernTable historyTable = new ModernTable(
+            new String[]{"ID", "Date", "Qty (ml)", "Screening", "Notes"});
+    private final DefaultTableModel historyModel = historyTable.getModel();
 
     public DonorProfileDialog(Frame owner, Donor donor) {
-        super(owner, "Donor profile", true);
+        super(owner, "Donor details — " + donor.getName(), true);
         this.donor = donor;
 
-        setSize(640, 440);
+        setSize(680, 480);
+        setMinimumSize(new Dimension(560, 400));
         setLocationRelativeTo(owner);
+        getContentPane().setBackground(Theme.BACKGROUND);
         setLayout(new BorderLayout());
 
-        add(buildDetails(), BorderLayout.NORTH);
+        JPanel content = new JPanel(new BorderLayout(0, 12));
+        content.setBackground(Theme.BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(16, 20, 8, 20));
+        content.add(buildDetails(), BorderLayout.NORTH);
 
-        JTable historyTable = new JTable(historyModel);
-        historyTable.setRowHeight(26);
-        JScrollPane scrollPane = new JScrollPane(historyTable);
-        add(UIComponents.createSection("Donation history", scrollPane), BorderLayout.CENTER);
+        historyTable.setColumnWidths(55, 105, 85, 115, 220);
+        historyTable.setStatusColumn(3);
+        content.add(UIComponents.createSection(
+                "Donation history", UIComponents.createScrollPane(historyTable)),
+                BorderLayout.CENTER);
+        add(content, BorderLayout.CENTER);
 
-        JButton closeButton = UIComponents.createPrimaryButton("Close");
+        JButton closeButton = new ModernButton("Close", ModernButton.Variant.PRIMARY);
         closeButton.addActionListener(event -> dispose());
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        footer.setBackground(Theme.BACKGROUND);
         footer.setBorder(BorderFactory.createEmptyBorder(8, 20, 16, 20));
         footer.add(closeButton);
         add(footer, BorderLayout.SOUTH);
+        getRootPane().setDefaultButton(closeButton);
 
         loadHistory();
         setVisible(true);
     }
 
     private JPanel buildDetails() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBackground(Color.WHITE);
-        panel.setBorder(BorderFactory.createEmptyBorder(18, 24, 12, 24));
+        RoundedPanel card = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
+        card.setLayout(new GridBagLayout());
+        card.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(4, 6, 4, 6);
-        c.anchor = GridBagConstraints.LINE_END;
+        c.insets = new Insets(4, 8, 4, 12);
 
-        addRow(panel, c, 0, "Donor ID:", String.valueOf(donor.getDonorId()));
-        addRow(panel, c, 1, "Name:", donor.getName());
-        addRow(panel, c, 2, "Age / Gender:", donor.getAge() + " / " + donor.getGender());
-        addRow(panel, c, 3, "Blood group:", donor.getBloodGroup());
-        addRow(panel, c, 4, "Phone:", donor.getPhone());
-        addRow(panel, c, 5, "Address:", donor.getAddress() == null ? "-" : donor.getAddress());
-        addRow(panel, c, 6, "Registered:", donor.getCreatedAt() == null ? "-" : donor.getCreatedAt());
-        return panel;
+        addPair(card, c, 0, 0, "Donor ID", "#" + donor.getDonorId());
+        addPair(card, c, 0, 1, "Name", donor.getName());
+        addPair(card, c, 0, 2, "Age / Gender", donor.getAge() + " / " + donor.getGender());
+        addPair(card, c, 0, 3, "Blood group", donor.getBloodGroup());
+        addPair(card, c, 1, 0, "Phone", donor.getPhone());
+        addPair(card, c, 1, 1, "Address",
+                donor.getAddress() == null || donor.getAddress().isBlank() ? "-" : donor.getAddress());
+        addPair(card, c, 1, 2, "Registered",
+                donor.getCreatedAt() == null ? "-" : donor.getCreatedAt());
+        return card;
     }
 
-    private void addRow(JPanel panel, GridBagConstraints c,
-                        int row, String label, String value) {
-        c.gridx = 0;
+    private void addPair(JPanel panel, GridBagConstraints c, int colGroup, int row,
+                         String label, String value) {
+        c.gridx = colGroup * 2;
         c.gridy = row;
-        panel.add(new JLabel(label), c);
-        c.gridx = 1;
-        c.anchor = GridBagConstraints.LINE_START;
-        panel.add(new JLabel(value), c);
+        c.weightx = 0;
         c.anchor = GridBagConstraints.LINE_END;
+        JLabel key = new JLabel(label + ":");
+        key.setFont(Theme.font(Font.BOLD, 12));
+        key.setForeground(Theme.TEXT_MUTED);
+        panel.add(key, c);
+
+        c.gridx = colGroup * 2 + 1;
+        c.weightx = 0.5;
+        c.anchor = GridBagConstraints.LINE_START;
+        JLabel val = new JLabel(value);
+        val.setFont(Theme.font(Font.PLAIN, 13));
+        val.setForeground(Theme.TEXT);
+        panel.add(val, c);
     }
 
     private void loadHistory() {
@@ -104,13 +122,15 @@ public class DonorProfileDialog extends JDialog {
                 try {
                     List<Donation> donations = get();
                     historyModel.setRowCount(0);
-                    donations.forEach(d -> historyModel.addRow(new Object[]{
-                            d.getDonationId(),
-                            d.getDonationDate(),
-                            d.getQuantityMl(),
-                            d.getScreeningStatus(),
-                            d.getNotes() == null ? "" : d.getNotes()
-                    }));
+                    for (Donation d : donations) {
+                        historyModel.addRow(new Object[]{
+                                d.getDonationId(),
+                                d.getDonationDate(),
+                                d.getQuantityMl(),
+                                d.getScreeningStatus(),
+                                d.getNotes() == null ? "" : d.getNotes()
+                        });
+                    }
                 } catch (ExecutionException e) {
                     historyModel.setRowCount(0);
                 } catch (InterruptedException e) {

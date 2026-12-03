@@ -3,9 +3,13 @@ package com.bloodbank.ui.panels;
 import com.bloodbank.model.Patient;
 import com.bloodbank.service.PatientService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ConfirmDialog;
 import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.PatientDialog;
+import com.bloodbank.ui.dialogs.PatientProfileDialog;
+import com.bloodbank.ui.theme.Icons;
+import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.Box;
 import javax.swing.JButton;
@@ -16,13 +20,20 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-/** Real patient management screen. */
+/** Real patient management screen with search, CRUD actions and view dialog. */
 public class PatientPanel extends JPanel {
 
     private final SearchField searchField = new SearchField();
@@ -33,6 +44,8 @@ public class PatientPanel extends JPanel {
     private final JButton refreshButton =
             new ModernButton("Refresh", ModernButton.Variant.GHOST);
     private final JButton addButton = UIComponents.createPrimaryButton("Add patient");
+    private final JButton viewButton =
+            new ModernButton("View", ModernButton.Variant.SECONDARY);
     private final JButton editButton =
             new ModernButton("Edit", ModernButton.Variant.SECONDARY);
     private final JButton deleteButton =
@@ -49,6 +62,10 @@ public class PatientPanel extends JPanel {
     public PatientPanel() {
         setLayout(new BorderLayout());
         setBackground(UIComponents.LIGHT_GREY);
+
+        addButton.setIcon(Icons.get(Icons.ADD, 16, Color.WHITE));
+        editButton.setIcon(Icons.get(Icons.EDIT, 16, Theme.TEXT));
+        deleteButton.setIcon(Icons.get(Icons.DELETE, 16, Theme.DANGER));
 
         JPanel top = new JPanel(new BorderLayout());
         top.add(UIComponents.createPageHeader(
@@ -67,8 +84,18 @@ public class PatientPanel extends JPanel {
                 updateActionButtons();
             }
         });
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2 && !busy && selectedPatient() != null) {
+                    openViewDialog();
+                }
+            }
+        });
+
         JPanel body = UIComponents.createPageBody();
-        body.add(UIComponents.createScrollPane(table), BorderLayout.CENTER);
+        body.add(UIComponents.createSection(
+                "Registered patients", UIComponents.createScrollPane(table)), BorderLayout.CENTER);
         add(body, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadPatients());
@@ -79,6 +106,7 @@ public class PatientPanel extends JPanel {
         });
         refreshButton.addActionListener(event -> loadPatients());
         addButton.addActionListener(event -> openAddDialog());
+        viewButton.addActionListener(event -> openViewDialog());
         editButton.addActionListener(event -> openEditDialog());
         deleteButton.addActionListener(event -> deleteSelectedPatient());
 
@@ -87,20 +115,53 @@ public class PatientPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
+        JPanel toolbar = UIComponents.createToolbar(new GridBagLayout());
         searchField.setPlaceholder("Search patients…");
-        toolbar.add(searchField);
-        toolbar.add(searchButton);
-        toolbar.add(clearButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(refreshButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(addButton);
+        searchField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));
+
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = 0;
+        constraints.insets = new Insets(0, 0, 0, 6);
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.fill = GridBagConstraints.NONE;
+
+        int column = 0;
+
+        constraints.gridx = column++;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(searchField, constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column++;
+        toolbar.add(searchButton, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(clearButton, constraints);
+
+        constraints.gridx = column++;
+        constraints.weightx = 0.15;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(Box.createHorizontalGlue(), constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column++;
+        toolbar.add(refreshButton, constraints);
+
+        constraints.gridx = column;
+        constraints.insets = new Insets(0, 0, 0, 0);
+        toolbar.add(addButton, constraints);
+
         return toolbar;
     }
 
     private JPanel createActions() {
         JPanel actions = UIComponents.createActionRow(new FlowLayout(FlowLayout.LEFT));
+        actions.add(viewButton);
         actions.add(editButton);
         actions.add(deleteButton);
         actions.add(Box.createHorizontalStrut(8));
@@ -112,9 +173,7 @@ public class PatientPanel extends JPanel {
     private void loadPatients() {
         busy = true;
         updateActionButtons();
-        searchButton.setEnabled(false);
-        refreshButton.setEnabled(false);
-        addButton.setEnabled(false);
+        setControlsEnabled(false);
 
         String keyword = searchField.getText();
         new SwingWorker<List<Patient>, Void>() {
@@ -135,13 +194,19 @@ public class PatientPanel extends JPanel {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } finally {
-                    searchButton.setEnabled(true);
-                    refreshButton.setEnabled(true);
-                    addButton.setEnabled(true);
+                    setControlsEnabled(true);
                     updateActionButtons();
                 }
             }
         }.execute();
+    }
+
+    private void setControlsEnabled(boolean enabled) {
+        searchField.setEnabled(enabled);
+        searchButton.setEnabled(enabled);
+        clearButton.setEnabled(enabled);
+        refreshButton.setEnabled(enabled);
+        addButton.setEnabled(enabled);
     }
 
     private void populate(List<Patient> patients) {
@@ -167,6 +232,7 @@ public class PatientPanel extends JPanel {
 
     private void updateActionButtons() {
         boolean enabled = !busy && selectedPatient() != null;
+        viewButton.setEnabled(enabled);
         editButton.setEnabled(enabled);
         deleteButton.setEnabled(enabled);
     }
@@ -182,6 +248,13 @@ public class PatientPanel extends JPanel {
         }
     }
 
+    private void openViewDialog() {
+        Patient patient = selectedPatient();
+        if (patient != null) {
+            new PatientProfileDialog(ownerFrame(), patient);
+        }
+    }
+
     private void openEditDialog() {
         Patient patient = selectedPatient();
         if (patient != null && new PatientDialog(ownerFrame(), patient).isSaved()) {
@@ -194,10 +267,8 @@ public class PatientPanel extends JPanel {
         if (patient == null) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(this,
-                "Delete patient " + patient.getName() + "? This cannot be undone.",
-                "Confirm delete", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) {
+        if (!ConfirmDialog.confirm(this, "Confirm delete",
+                "Delete patient " + patient.getName() + "? This cannot be undone.")) {
             return;
         }
 

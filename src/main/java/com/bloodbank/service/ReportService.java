@@ -65,6 +65,13 @@ public final class ReportService {
     }
 
     public static ReportData getReportData() throws SQLException {
+        return getReportData(null, null);
+    }
+
+    public static ReportData getReportData(LocalDate fromDate, LocalDate toDate) throws SQLException {
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("From date cannot be after To date.");
+        }
         InventoryService.refreshStatuses();
 
         Map<String, Integer> inventory = BloodUnitDAO.countAvailableByGroup(LocalDate.now());
@@ -74,29 +81,80 @@ public final class ReportService {
         Map<String, Integer> unitStatuses = new LinkedHashMap<>(BloodUnitDAO.countByStatus());
         unitStatuses.put("AVAILABLE", availableUnits);
         unitStatuses.put("RESERVED", reservedUnits);
-        Map<String, Integer> requestStatuses = BloodRequestDAO.countByStatus();
-        List<Donation> donations = DonationDAO.findAll();
+
+        boolean filtered = fromDate != null || toDate != null;
+        List<Donation> donations = DonationDAO.findAll().stream()
+                .filter(d -> inRange(d.getDonationDate(), fromDate, toDate))
+                .toList();
+        List<BloodRequest> requests = BloodRequestDAO.findAll().stream()
+                .filter(r -> inRange(r.getRequestDate(), fromDate, toDate))
+                .toList();
+        List<BloodIssue> issues = IssueService.getIssuingHistory().stream()
+                .filter(i -> inRange(i.getIssueDate(), fromDate, toDate))
+                .toList();
+        List<BloodReservation> reservations = ReservationService.getAll().stream()
+                .filter(res -> inRange(parseDatePrefix(res.getReservedOn()), fromDate, toDate))
+                .toList();
+
+        Map<String, Integer> requestStatuses = filtered
+                ? countRequestStatuses(requests)
+                : BloodRequestDAO.countByStatus();
+
+        int issuedCount = filtered ? issues.size() : unitStatuses.get("ISSUED");
+        int reservedCount = filtered ? reservations.size() : reservedUnits;
 
         return new ReportData(
                 DonorDAO.count(),
                 PatientDAO.count(),
                 donations.size(),
                 countWithStatus(donations, "ACCEPTED"),
-                unitStatuses.get("ISSUED"),
+                issuedCount,
                 unitStatuses.get("EXPIRED"),
                 unitStatuses.get("QUARANTINED"),
-                reservedUnits,
-                requestStatuses.get("PENDING"),
-                requestStatuses.get("FULFILLED"),
-                requestStatuses.get("PARTIALLY_FULFILLED"),
-                requestStatuses.get("REJECTED"),
+                reservedCount,
+                requestStatuses.getOrDefault("PENDING", 0),
+                requestStatuses.getOrDefault("FULFILLED", 0),
+                requestStatuses.getOrDefault("PARTIALLY_FULFILLED", 0),
+                requestStatuses.getOrDefault("REJECTED", 0),
                 inventory,
                 unitStatuses,
                 requestStatuses,
                 donations,
-                BloodRequestDAO.findAll(),
-                IssueService.getIssuingHistory(),
-                ReservationService.getAll());
+                requests,
+                issues,
+                reservations);
+    }
+
+    private static boolean inRange(LocalDate date, LocalDate fromDate, LocalDate toDate) {
+        if (date == null) {
+            return fromDate == null && toDate == null;
+        }
+        if (fromDate != null && date.isBefore(fromDate)) {
+            return false;
+        }
+        return toDate == null || !date.isAfter(toDate);
+    }
+
+    private static LocalDate parseDatePrefix(String value) {
+        if (value == null || value.length() < 10) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.substring(0, 10));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Map<String, Integer> countRequestStatuses(List<BloodRequest> requests) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String status : RequestService.STATUSES) {
+            counts.put(status, 0);
+        }
+        for (BloodRequest request : requests) {
+            counts.merge(request.getStatus(), 1, Integer::sum);
+        }
+        return counts;
     }
 
     private static int countWithStatus(List<Donation> donations, String status) {

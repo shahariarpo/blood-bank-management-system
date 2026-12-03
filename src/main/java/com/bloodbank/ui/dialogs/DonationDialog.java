@@ -6,21 +6,22 @@ import com.bloodbank.model.Donor;
 import com.bloodbank.service.DonationService;
 import com.bloodbank.service.DonorService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.ModernTextField;
+import com.bloodbank.ui.components.RoundedPanel;
 import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.Validators;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
@@ -30,6 +31,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -52,13 +54,13 @@ public class DonationDialog extends JDialog {
     private final DefaultTableModel donorTableModel = (DefaultTableModel) donorTable.getModel();
     private final JLabel donorStatusLabel = UIComponents.createSubtitle("Loading donors…");
 
-    private final JTextField dateField = new JTextField(LocalDate.now().toString(), 12);
-    private final JTextField quantityField = new JTextField("350", 12);
-    private final JComboBox<String> statusCombo =
-            new JComboBox<>(new String[]{"PENDING", "ACCEPTED", "REJECTED"});
-    private final JComboBox<BloodComponent> componentCombo =
-            new JComboBox<>(BloodComponent.values());
-    private final JTextField notesField = new JTextField(22);
+    private final ModernTextField dateField = new ModernTextField(12);
+    private final ModernTextField quantityField = new ModernTextField(12);
+    private final ModernComboBox<String> statusCombo =
+            new ModernComboBox<>(new String[]{"PENDING", "ACCEPTED", "REJECTED"});
+    private final ModernComboBox<BloodComponent> componentCombo =
+            new ModernComboBox<>(BloodComponent.values());
+    private final ModernTextField notesField = new ModernTextField(22);
     private final JButton saveButton = UIComponents.createPrimaryButton("Save donation");
 
     private List<Donor> allDonors = new ArrayList<>();
@@ -67,17 +69,23 @@ public class DonationDialog extends JDialog {
 
     public DonationDialog(Frame owner) {
         super(owner, "Record donation", true);
+        dateField.setText(LocalDate.now().toString());
+        quantityField.setText("350");
         buildUi();
         pack();
-        setMinimumSize(new Dimension(580, 520));
+        setMinimumSize(new Dimension(600, 560));
         setLocationRelativeTo(owner);
         loadDonors();
         setVisible(true);
     }
 
     private void buildUi() {
+        getContentPane().setBackground(Theme.BACKGROUND);
+        setLayout(new BorderLayout());
+
         JPanel content = new JPanel(new BorderLayout(0, 12));
-        content.setBorder(BorderFactory.createEmptyBorder(20, 24, 12, 24));
+        content.setBackground(Theme.BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(16, 20, 8, 20));
         content.add(buildDonorSelector(), BorderLayout.CENTER);
         content.add(buildDetailsForm(), BorderLayout.SOUTH);
         add(content, BorderLayout.CENTER);
@@ -86,12 +94,13 @@ public class DonationDialog extends JDialog {
         statusCombo.addActionListener(event ->
                 componentCombo.setEnabled("ACCEPTED".equals(statusCombo.getSelectedItem())));
 
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new ModernButton("Cancel", ModernButton.Variant.GHOST);
         cancelButton.addActionListener(event -> dispose());
         saveButton.addActionListener(event -> save());
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.setBorder(BorderFactory.createEmptyBorder(8, 24, 20, 24));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.setBackground(Theme.BACKGROUND);
+        buttons.setBorder(BorderFactory.createEmptyBorder(8, 20, 18, 20));
         buttons.add(cancelButton);
         buttons.add(saveButton);
         add(buttons, BorderLayout.SOUTH);
@@ -99,7 +108,9 @@ public class DonationDialog extends JDialog {
     }
 
     private JPanel buildDonorSelector() {
-        JPanel section = new JPanel(new BorderLayout(0, 8));
+        RoundedPanel section = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
+        section.setLayout(new BorderLayout(0, 8));
+        section.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
 
         bloodGroupFilter.addItem("ALL");
         Validators.BLOOD_GROUPS.forEach(bloodGroupFilter::addItem);
@@ -109,6 +120,7 @@ public class DonationDialog extends JDialog {
         donorSearchField.setMinimumSize(new Dimension(140, Theme.CONTROL_HEIGHT));
 
         JPanel filterRow = new JPanel(new GridBagLayout());
+        filterRow.setOpaque(false);
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = 0;
         c.insets = new Insets(0, 0, 0, 8);
@@ -176,7 +188,9 @@ public class DonationDialog extends JDialog {
     }
 
     private JPanel buildDetailsForm() {
-        JPanel form = new JPanel(new GridBagLayout());
+        RoundedPanel form = new RoundedPanel(Theme.RADIUS, Theme.CARD, true);
+        form.setLayout(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(6, 6, 6, 6);
         c.anchor = GridBagConstraints.LINE_END;
@@ -195,7 +209,10 @@ public class DonationDialog extends JDialog {
         c.gridy = row;
         c.weightx = 0;
         c.fill = GridBagConstraints.NONE;
-        panel.add(new JLabel(label), c);
+        JLabel title = new JLabel(label);
+        title.setFont(Theme.font(Font.BOLD, 12));
+        title.setForeground(Theme.TEXT_MUTED);
+        panel.add(title, c);
         c.gridx = 1;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
