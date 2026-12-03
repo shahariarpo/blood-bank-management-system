@@ -38,6 +38,17 @@ public final class DonationDAO {
         return query(sql, statement -> statement.setInt(1, Math.max(1, limit)));
     }
 
+    /** Total donation records, used by the dashboard metric. */
+    public static int count() throws SQLException {
+        String sql = "SELECT COUNT(*) FROM donations";
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+            resultSet.next();
+            return resultSet.getInt(1);
+        }
+    }
+
     public static List<Donation> findByDonorId(int donorId) throws SQLException {
         return query(SELECT_JOINED + " WHERE d.donor_id = ?"
                         + " ORDER BY d.donation_date DESC, d.donation_id DESC",

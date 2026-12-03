@@ -69,4 +69,14 @@ public class StatCard extends RoundedPanel {
     public void setLabel(String label) {
         labelField.setText(label);
     }
+
+    /** Current label text, used by dashboard checks. */
+    public String getLabelText() {
+        return labelField.getText();
+    }
+
+    /** Current value text, used by dashboard checks. */
+    public String getValueText() {
+        return valueField.getText();
+    }
 }

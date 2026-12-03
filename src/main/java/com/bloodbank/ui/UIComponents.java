@@ -4,6 +4,7 @@ import com.bloodbank.ui.components.ModernButton;
 import com.bloodbank.ui.components.ModernTable;
 import com.bloodbank.ui.components.RoundedPanel;
 import com.bloodbank.ui.components.StatCard;
+import com.bloodbank.ui.theme.Icons;
 import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.BorderFactory;
@@ -165,6 +166,13 @@ public final class UIComponents {
     /** Dashboard metric card with a label and a large, updatable value. */
     public static StatCard createStatCard(String label, String value, Color valueColor) {
         return new StatCard(label, value, valueColor);
+    }
+
+    /** Dashboard metric card with a subtle Lucide icon on the trailing edge. */
+    public static StatCard createStatCard(String label, String value, Color valueColor,
+                                          String iconName) {
+        return new StatCard(label, value, valueColor,
+                Icons.get(iconName, 22, Theme.mix(valueColor, Theme.CARD, 0.35f)));
     }
 
     /** White card with a heading and any content component inside it. */

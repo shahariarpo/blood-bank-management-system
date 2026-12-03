@@ -229,6 +229,16 @@ C:\path\to\Blood Bank Management System\data\bloodbank.db
 
 Only a BCrypt hash is stored. The default admin is inserted only when the `admin` table is empty.
 
+## Demo data
+
+An empty database can be filled with a realistic demo dataset for presentations and manual testing:
+
+```bash
+java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --seed-demo
+```
+
+This seeds 90 donors, 90 donations, 76 blood units, 45 patients, 55 requests and the matching issues/reservations. It refuses to run when donors or patients already exist, so real data is never duplicated or overwritten. Only Rh-positive donors are seeded, leaving the Rh-negative groups at zero stock for a realistic shortage and to keep the console smoke tests runnable.
+
 ## Console smoke tests
 
 The application also has built-in non-GUI smoke tests. They create temporary test rows and remove them afterward.
@@ -245,6 +255,7 @@ java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-reports
 java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-reservations
 java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-ui
 java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-main
+java -jar target/blood-bank-management-system-1.0-SNAPSHOT.jar --test-dashboard
 ```
 
 Windows PowerShell:
@@ -257,6 +268,9 @@ java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-inventory
 java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-requests
 java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-reports
 java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-reservations
+java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-ui
+java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-main
+java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-dashboard
 ```
 
 | Argument | What it checks |
@@ -270,6 +284,7 @@ java -jar target\blood-bank-management-system-1.0-SNAPSHOT.jar --test-reservatio
 | `--test-reservations` | Reserve, double-reserve block, issue, reject, expiry, cancel |
 | `--test-ui` | Theme tokens, reusable components and all bundled icons |
 | `--test-main` | Sidebar order/icons, active and hover states, CardLayout navigation and minimum-width layout |
+| `--test-dashboard` | Four metric cards, empty and populated database snapshots, inventory and recent-activity tables, low-stock and expiry alerts |
 
 ## VS Code tasks
 

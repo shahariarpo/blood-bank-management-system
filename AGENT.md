@@ -353,9 +353,9 @@ You must maintain this checklist throughout implementation.
 
 Update it as tasks are completed. Only mark an item complete after its implementation has been tested successfully.
 
-**Last evaluated:** 2026-12-03. **Phases 1, 2 and 3 are complete and verified** (build, 79-check UI suite, 252-check main-window suite, layout audit, all 7 console suites, display-backed login and main-window harnesses). Phases 4–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
+**Last evaluated:** 2026-12-03. **Phases 1–4 are complete and verified** (build, 79-check UI suite, 252-check main-window suite, 47-check dashboard suite, layout audit, all 8 console suites, display-backed login, main-window and dashboard harnesses). Phases 5–6 are not started as redesign phases; items marked `[x]` in later phases are pre-existing features that already work.
 
-**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer), `Sidebar` and `ConfirmDialog` are wired into the product. All seven content panels use the shared toolbar/scroll-pane factories and modern controls, and the redesigned `LoginFrame` uses the card, icon, text-field, password-field and primary-button components. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5.
+**Component adoption at this point:** `RoundedPanel`, `StatCard`, `ModernButton`, `ModernTable`, `SearchField`, `ModernComboBox`, `ModernPasswordField`, `StatusBadge` (component + table renderer), `Sidebar` and `ConfirmDialog` are wired into the product. All seven content panels use the shared toolbar/scroll-pane factories and modern controls, and the redesigned `LoginFrame` uses the card, icon, text-field, password-field and primary-button components. The dashboard uses icon `StatCard`s plus low-stock and expiry alerts. `StatusBadge.tableRenderer()` and `ModernTable.setStatusColumn()` are ready but deliberately not placed in screen tables until Phase 5. Dialogs remain on raw Swing controls until Phase 5.
 
 ### Phase 1 – UI Foundation
 
@@ -368,7 +368,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 - [x] Configure the application color palette. — `Theme` matches the spec (`#F5F6F8`, `#20242C`, `#D93644`, `#E9EBEF`, …).
 - [x] Configure typography and default component styling. — 38 px controls, 10 px radius everywhere (text fields and combo boxes no longer use FlatLaf's pill `roundRect` flag), 36 px table rows, font fallback chain.
 - [x] Implement `RoundedPanel`. — rounded surface with optional shadow and border; used by sections, placeholders and stat cards.
-- [x] Implement `StatCard`. — label + large value + optional icon slot; used by Dashboard and Reports (icon slot not populated yet).
+- [x] Implement `StatCard`. — label + large value + optional icon; used by Dashboard (all four cards have Lucide icons) and Reports.
 - [x] Implement `ModernButton`. — five variants with hover/pressed/disabled/focus states; active sidebar pill wired.
 - [x] Implement `ModernTextField`. — rounded field with placeholder; used through `SearchField`.
 - [x] Implement `ModernPasswordField`. — exists, mirrors `ModernTextField` and is covered by the UI suite; wiring into `LoginFrame` is Phase 2 by design.
@@ -416,20 +416,20 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 ### Phase 4 – Dashboard
 
-- [/] Implement all four statistic cards. — five cards exist (donors, available, pending, fulfilled, expired) in a 5-column row; the spec's fourth card is **Total Donations**, and no card has an icon yet (`StatCard` supports one).
-- [x] Connect donor statistics to SQLite. — via `ReportService`.
-- [x] Connect available inventory statistics to SQLite. — derived from `blood_units` rows.
-- [x] Connect pending request statistics to SQLite.
-- [ ] Connect donation statistics to SQLite. — no Total Donations card yet.
-- [x] Implement blood group inventory overview.
-- [x] Implement recent donations table.
-- [x] Implement recent requests table.
-- [/] Implement expiring-unit and low-stock alerts. — only an "Expired units" count card; no expiring-soon list and no low-stock alert list.
-- [ ] Test the dashboard with an empty database.
-- [ ] Test the dashboard with populated records. — only smoke-test assertions, no visual test.
-- [x] Verify statistics update after relevant operations. — `--test-reports` asserts donor, stock and fulfilled counts.
+- [x] Implement all four statistic cards. — Total donors, Available units, Pending requests and Total donations, one row, each with a tinted Lucide icon. The old fulfilled/expired count cards were removed; expired stock is now an alert.
+- [x] Connect donor statistics to SQLite. — `ReportService` → `DonorDAO.count()`.
+- [x] Connect available inventory statistics to SQLite. — `BloodUnitDAO.countAvailableByGroup` after refreshed statuses.
+- [x] Connect pending request statistics to SQLite. — `BloodRequestDAO.countByStatus()`.
+- [x] Connect donation statistics to SQLite. — new `DonationDAO.count()` feeds the Total donations card.
+- [x] Implement blood group inventory overview. — all eight groups, live available counts.
+- [x] Implement recent donations table. — five most recent, joined donor name and screening status.
+- [x] Implement recent requests table. — five most recent, patient name and status.
+- [x] Implement expiring-unit and low-stock alerts. — "Stock alerts" section lists expired-unit warnings, groups at or below `LOW_STOCK_THRESHOLD` (2 units) and units expiring within `EXPIRING_WINDOW_DAYS` (7 days), with explicit healthy/empty states.
+- [x] Test the dashboard with an empty database. — `--test-dashboard` points `DatabaseConnection` at a temporary database, initialises the schema and asserts every metric, the eight-group inventory and both recent-activity lists are zero/empty.
+- [x] Test the dashboard with populated records. — the same suite seeds donors, donations, available/expired/expiring units and a pending request, asserts every metric, low-stock rows, expiry rows and table row counts, then renders the panel and checks the alert text. A display-backed harness also captured `/tmp/opencode/bb/phase4-dashboard.png`.
+- [x] Verify statistics update after relevant operations. — `--test-reports` asserts donor, stock and fulfilled counts; `--test-dashboard` checks the donation total changes with seeded rows.
 
-**Phase 4 completion gate:** Dashboard values are database-driven and accurate. — **[!] data is live, but the four-card spec and alerts are incomplete.**
+**Phase 4 completion gate:** Dashboard values are database-driven and accurate. — **[x] Phase 4 complete and verified on 2026-12-03: build, 47/47 dashboard checks, 252/252 main-window checks, 79/79 UI checks and all 8 console suites pass.**
 
 ### Phase 5 – Management Screens
 
@@ -509,7 +509,7 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 **Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[!] not ready.**
 
-**Overall status (2026-12-03):** Phases 1–3 complete — theme, 12 reusable components, Lucide icon set, modern control adoption across all seven panels, icon sidebar with active/hover states, CardLayout shell, 79-check UI suite, 252-check main-window suite, 7/7 console suites and display-backed login/main-window harnesses passing. The redesigned login screen and main window are in place. Phases 4–6 pending. Next step: the dashboard redesign (Phase 4).
+**Overall status (2026-12-03):** Phases 1–4 complete — theme, 12 reusable components, Lucide icon set, modern control adoption across all seven panels, icon sidebar with active/hover states, CardLayout shell, database-driven dashboard with four icon metric cards, inventory overview, recent activity and low-stock/expiry alerts, 79-check UI suite, 252-check main-window suite, 47-check dashboard suite, 8/8 console suites and display-backed login/main-window/dashboard harnesses passing. The redesigned login screen, main window and dashboard are in place. Phases 5–6 pending. Next step: the management-screen polish (Phase 5).
 
 ## 12. Progress Reporting Rules
 

@@ -3,6 +3,7 @@ package com.bloodbank;
 import com.bloodbank.dao.AdminDAO;
 import com.bloodbank.database.DatabaseConnection;
 import com.bloodbank.database.DatabaseInitializer;
+import com.bloodbank.database.DemoDataSeeder;
 import com.bloodbank.model.Admin;
 import com.bloodbank.model.BloodComponent;
 import com.bloodbank.model.BloodIssue;
@@ -24,6 +25,7 @@ import com.bloodbank.service.ReservationService;
 import com.bloodbank.ui.LoginFrame;
 import com.bloodbank.ui.MainViewTest;
 import com.bloodbank.ui.UiFoundationTest;
+import com.bloodbank.ui.panels.DashboardPanelTest;
 import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.BloodCompatibility;
 import com.bloodbank.util.Validators;
@@ -47,7 +49,7 @@ import java.util.Optional;
  * Application entry point.
  * Console smoke tests: --test-auth, --test-donors, --test-donations,
  * --test-inventory, --test-requests, --test-reports, --test-reservations,
- * --test-ui, --test-main.
+ * --test-ui, --test-main, --test-dashboard, --seed-demo.
  */
 public class Main {
 
@@ -60,6 +62,8 @@ public class Main {
     private static final String RESERVATION_TEST_ARG = "--test-reservations";
     private static final String UI_TEST_ARG = "--test-ui";
     private static final String MAIN_TEST_ARG = "--test-main";
+    private static final String DASHBOARD_TEST_ARG = "--test-dashboard";
+    private static final String SEED_DEMO_ARG = "--seed-demo";
 
     public static void main(String[] args) {
         try {
@@ -108,6 +112,14 @@ public class Main {
                 MainViewTest.run();
                 return;
             }
+            if (args.length > 0 && DASHBOARD_TEST_ARG.equals(args[0])) {
+                DashboardPanelTest.run();
+                return;
+            }
+            if (args.length > 0 && SEED_DEMO_ARG.equals(args[0])) {
+                DemoDataSeeder.run();
+                return;
+            }
 
             Theme.install();
             SwingUtilities.invokeLater(() -> {
@@ -132,7 +144,9 @@ public class Main {
                     || REPORT_TEST_ARG.equals(args[0])
                     || RESERVATION_TEST_ARG.equals(args[0])
                     || UI_TEST_ARG.equals(args[0])
-                    || MAIN_TEST_ARG.equals(args[0]));
+                    || MAIN_TEST_ARG.equals(args[0])
+                    || DASHBOARD_TEST_ARG.equals(args[0])
+                    || SEED_DEMO_ARG.equals(args[0]));
             if (!consoleTest) {
                 JOptionPane.showMessageDialog(null,
                         "Startup failed: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

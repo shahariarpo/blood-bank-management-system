@@ -8,7 +8,9 @@ import com.bloodbank.dao.PatientDAO;
 import com.bloodbank.model.BloodIssue;
 import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.BloodReservation;
+import com.bloodbank.model.BloodUnit;
 import com.bloodbank.model.Donation;
+import com.bloodbank.util.Validators;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -22,6 +24,12 @@ import java.util.Map;
  */
 public final class ReportService {
 
+    /** A group at or below this figure is shown in the dashboard low-stock alert. */
+    public static final int LOW_STOCK_THRESHOLD = 2;
+
+    /** Units expiring inside this window are shown on the dashboard. */
+    public static final int EXPIRING_WINDOW_DAYS = 7;
+
     private ReportService() {
         // Service class - no instances.
     }
@@ -29,10 +37,18 @@ public final class ReportService {
     public static DashboardData getDashboardData() throws SQLException {
         InventoryService.refreshStatuses();
 
-        Map<String, Integer> inventory = BloodUnitDAO.countAvailableByGroup(LocalDate.now());
+        LocalDate today = LocalDate.now();
+        Map<String, Integer> inventory = BloodUnitDAO.countAvailableByGroup(today);
         int availableUnits = inventory.values().stream().mapToInt(Integer::intValue).sum();
         Map<String, Integer> unitStatuses = BloodUnitDAO.countByStatus();
         Map<String, Integer> requestStatuses = BloodRequestDAO.countByStatus();
+
+        Map<String, Integer> lowStock = new LinkedHashMap<>();
+        inventory.forEach((group, count) -> {
+            if (count <= LOW_STOCK_THRESHOLD) {
+                lowStock.put(group, count);
+            }
+        });
 
         return new DashboardData(
                 DonorDAO.count(),
@@ -40,7 +56,10 @@ public final class ReportService {
                 requestStatuses.get("PENDING"),
                 requestStatuses.get("FULFILLED"),
                 unitStatuses.get("EXPIRED"),
+                DonationDAO.count(),
                 inventory,
+                lowStock,
+                BloodUnitDAO.findExpiringSoon(EXPIRING_WINDOW_DAYS, today),
                 DonationDAO.findRecent(5),
                 BloodRequestDAO.findRecent(5));
     }
@@ -97,22 +116,40 @@ public final class ReportService {
         private final int pendingRequests;
         private final int fulfilledRequests;
         private final int expiredUnits;
+        private final int totalDonations;
         private final Map<String, Integer> inventoryByGroup;
+        private final Map<String, Integer> lowStockByGroup;
+        private final List<BloodUnit> expiringSoon;
         private final List<Donation> recentDonations;
         private final List<BloodRequest> recentRequests;
 
         private DashboardData(int totalDonors, int availableUnits, int pendingRequests,
-                              int fulfilledRequests, int expiredUnits,
+                              int fulfilledRequests, int expiredUnits, int totalDonations,
                               Map<String, Integer> inventoryByGroup,
+                              Map<String, Integer> lowStockByGroup,
+                              List<BloodUnit> expiringSoon,
                               List<Donation> recentDonations, List<BloodRequest> recentRequests) {
             this.totalDonors = totalDonors;
             this.availableUnits = availableUnits;
             this.pendingRequests = pendingRequests;
             this.fulfilledRequests = fulfilledRequests;
             this.expiredUnits = expiredUnits;
+            this.totalDonations = totalDonations;
             this.inventoryByGroup = inventoryByGroup;
+            this.lowStockByGroup = lowStockByGroup;
+            this.expiringSoon = expiringSoon;
             this.recentDonations = recentDonations;
             this.recentRequests = recentRequests;
+        }
+
+        /** Empty snapshot used for first-run and empty-state rendering. */
+        public static DashboardData empty() {
+            Map<String, Integer> groups = new LinkedHashMap<>();
+            for (String group : Validators.BLOOD_GROUPS) {
+                groups.put(group, 0);
+            }
+            return new DashboardData(0, 0, 0, 0, 0, 0,
+                    groups, new LinkedHashMap<>(groups), List.of(), List.of(), List.of());
         }
 
         public int getTotalDonors() { return totalDonors; }
@@ -120,7 +157,10 @@ public final class ReportService {
         public int getPendingRequests() { return pendingRequests; }
         public int getFulfilledRequests() { return fulfilledRequests; }
         public int getExpiredUnits() { return expiredUnits; }
+        public int getTotalDonations() { return totalDonations; }
         public Map<String, Integer> getInventoryByGroup() { return inventoryByGroup; }
+        public Map<String, Integer> getLowStockByGroup() { return lowStockByGroup; }
+        public List<BloodUnit> getExpiringSoon() { return expiringSoon; }
         public List<Donation> getRecentDonations() { return recentDonations; }
         public List<BloodRequest> getRecentRequests() { return recentRequests; }
     }

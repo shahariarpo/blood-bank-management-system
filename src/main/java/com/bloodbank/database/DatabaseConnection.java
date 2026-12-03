@@ -16,13 +16,18 @@ import java.sql.Statement;
  * and a fresh connection per operation keeps the code safe when SwingWorker
  * threads are introduced later. Callers must close the connection using
  * try-with-resources.</p>
+ *
+ * <p>The location defaults to {@code data/bloodbank.db} and can be overridden
+ * with the {@code bloodbank.database} system property. The override is used by
+ * the empty-database dashboard check so it never touches real data.</p>
  */
 public final class DatabaseConnection {
 
-    private static final Path DATA_DIRECTORY = Paths.get("data");
-    private static final Path DATABASE_FILE = DATA_DIRECTORY.resolve("bloodbank.db");
-    private static final String JDBC_URL =
-            "jdbc:sqlite:" + DATABASE_FILE.toAbsolutePath().normalize();
+    /** Optional override of the SQLite file, used by isolated console checks. */
+    public static final String DATABASE_PROPERTY = "bloodbank.database";
+
+    private static final Path DEFAULT_DATABASE_FILE =
+            Paths.get("data").resolve("bloodbank.db").toAbsolutePath().normalize();
 
     private DatabaseConnection() {
         // Utility class - no instances.
@@ -33,14 +38,18 @@ public final class DatabaseConnection {
      * The PRAGMA is per-connection, so it must be set every time.
      */
     public static Connection getConnection() throws SQLException {
-        try {
-            Files.createDirectories(DATA_DIRECTORY);
-        } catch (IOException e) {
-            throw new SQLException(
-                    "Could not create data directory: " + DATA_DIRECTORY.toAbsolutePath(), e);
+        Path databaseFile = getDatabaseFile();
+        Path directory = databaseFile.getParent();
+        if (directory != null) {
+            try {
+                Files.createDirectories(directory);
+            } catch (IOException e) {
+                throw new SQLException(
+                        "Could not create data directory: " + directory, e);
+            }
         }
 
-        Connection connection = DriverManager.getConnection(JDBC_URL);
+        Connection connection = DriverManager.getConnection("jdbc:sqlite:" + databaseFile);
         try (Statement statement = connection.createStatement()) {
             statement.execute("PRAGMA foreign_keys = ON;");
         } catch (SQLException e) {
@@ -52,6 +61,10 @@ public final class DatabaseConnection {
 
     /** Useful for showing the user where the database file lives. */
     public static Path getDatabaseFile() {
-        return DATABASE_FILE.toAbsolutePath().normalize();
+        String override = System.getProperty(DATABASE_PROPERTY);
+        if (override != null && !override.isBlank()) {
+            return Paths.get(override).toAbsolutePath().normalize();
+        }
+        return DEFAULT_DATABASE_FILE;
     }
 }
