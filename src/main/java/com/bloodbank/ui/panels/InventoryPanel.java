@@ -161,6 +161,16 @@ public class InventoryPanel extends JPanel {
         }
     }
 
+    /** Pre-selects blood group and/or status filters before the Inventory card is shown. */
+    public void applyFilter(String bloodGroup, String status) {
+        searchField.setText("");
+        componentFilter.setSelectedItem(ALL_COMPONENTS);
+        groupFilter.setSelectedItem(bloodGroup != null && !bloodGroup.isBlank()
+                ? bloodGroup : ALL_GROUPS);
+        statusFilter.setSelectedItem(status != null && !status.isBlank()
+                ? status : ALL_STATUSES);
+    }
+
     private JPanel createToolbar() {
         JPanel toolbar = UIComponents.createToolbar(new GridBagLayout());
 

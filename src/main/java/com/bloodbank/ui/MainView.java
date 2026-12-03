@@ -41,7 +41,7 @@ public class MainView extends JPanel {
     private final JPanel contentPanel = new JPanel(cardLayout);
     private final Map<String, JComponent> panels = new LinkedHashMap<>();
     private final Sidebar sidebar;
-    private final DashboardPanel dashboardPanel = new DashboardPanel();
+    private final DashboardPanel dashboardPanel;
     private final InventoryPanel inventoryPanel = new InventoryPanel();
     private final ReportsPanel reportsPanel = new ReportsPanel();
     private String activeCard;
@@ -52,6 +52,7 @@ public class MainView extends JPanel {
         super(new BorderLayout());
         setBackground(Theme.BACKGROUND);
 
+        dashboardPanel = new DashboardPanel(this::showCard, this::openInventory);
         sidebar = new Sidebar(this::showCard, onLogout);
         add(sidebar, BorderLayout.WEST);
 
@@ -115,6 +116,11 @@ public class MainView extends JPanel {
             }
         }
         return null;
+    }
+
+    private void openInventory(String bloodGroup, String status) {
+        inventoryPanel.applyFilter(bloodGroup, status);
+        showCard(INVENTORY);
     }
 
     private void addPanel(String card, JComponent panel) {
