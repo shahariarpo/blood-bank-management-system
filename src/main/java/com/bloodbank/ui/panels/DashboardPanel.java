@@ -1,19 +1,21 @@
 package com.bloodbank.ui.panels;
 
-import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.BloodUnit;
-import com.bloodbank.model.Donation;
 import com.bloodbank.service.ReportService;
 import com.bloodbank.ui.MainView;
 import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.AlertItem;
-import com.bloodbank.ui.components.InventoryIndicator;
+import com.bloodbank.ui.components.BloodGroupCard;
 import com.bloodbank.ui.components.ModernButton;
-import com.bloodbank.ui.components.ModernTable;
+import com.bloodbank.ui.components.QuickActionCard;
 import com.bloodbank.ui.components.RoundedPanel;
 import com.bloodbank.ui.components.SectionHeader;
 import com.bloodbank.ui.components.StatCard;
 import com.bloodbank.ui.components.StatusBadge;
+import com.bloodbank.ui.dialogs.DonationDialog;
+import com.bloodbank.ui.dialogs.DonorDialog;
+import com.bloodbank.ui.dialogs.PatientDialog;
+import com.bloodbank.ui.dialogs.RequestDialog;
 import com.bloodbank.ui.theme.Icons;
 import com.bloodbank.ui.theme.Theme;
 import com.bloodbank.util.Validators;
@@ -27,17 +29,18 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Frame;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Window;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -67,17 +70,8 @@ public class DashboardPanel extends JPanel {
     private final StatCard donationCard = UIComponents.createStatCard(
             "Total donations", "…", Theme.ACCENT, Icons.DONATIONS);
 
-    private final Map<String, InventoryIndicator> inventoryIndicators = new LinkedHashMap<>();
+    private final Map<String, BloodGroupCard> bloodGroupCards = new LinkedHashMap<>();
 
-    private final JTable donationTable = UIComponents.createTable(
-            new String[]{"ID", "Donor", "Date", "Status"});
-    private final DefaultTableModel donationModel = (DefaultTableModel) donationTable.getModel();
-    private final JTable requestTable = UIComponents.createTable(
-            new String[]{"ID", "Patient", "Date", "Status"});
-    private final DefaultTableModel requestModel = (DefaultTableModel) requestTable.getModel();
-
-    private final JScrollPane donationScroll = UIComponents.createScrollPane(donationTable);
-    private final JScrollPane requestScroll = UIComponents.createScrollPane(requestTable);
     private final JPanel alertsContent = new JPanel();
 
     private final JButton refreshButton =
@@ -126,23 +120,23 @@ public class DashboardPanel extends JPanel {
         body.add(metrics);
         body.add(Box.createVerticalStrut(14));
 
-        JPanel primaryRow = new JPanel(new GridLayout(1, 2, 14, 14));
-        primaryRow.setBackground(Theme.BACKGROUND);
-        primaryRow.setAlignmentX(LEFT_ALIGNMENT);
-        primaryRow.add(createInventorySection());
-        primaryRow.add(createAlertsSection());
-        body.add(primaryRow);
+        JPanel quickActionsSection = createQuickActionsSection();
+        quickActionsSection.setAlignmentX(LEFT_ALIGNMENT);
+        quickActionsSection.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                quickActionsSection.getPreferredSize().height));
+        body.add(quickActionsSection);
         body.add(Box.createVerticalStrut(14));
 
-        configureRecentTables();
-        JPanel recentRow = new JPanel(new GridLayout(1, 2, 14, 14));
-        recentRow.setBackground(Theme.BACKGROUND);
-        recentRow.setAlignmentX(LEFT_ALIGNMENT);
-        recentRow.add(createRecentSection("Recent donations", Icons.RECENT_DONATIONS,
-                Theme.ACCENT, donationScroll, () -> navigateTo(MainView.DONATIONS)));
-        recentRow.add(createRecentSection("Recent requests", Icons.RECENT_REQUESTS,
-                Theme.TEXT, requestScroll, () -> navigateTo(MainView.REQUESTS)));
-        body.add(recentRow);
+        JPanel inventorySection = createInventorySection();
+        inventorySection.setAlignmentX(LEFT_ALIGNMENT);
+        inventorySection.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                inventorySection.getPreferredSize().height));
+        body.add(inventorySection);
+        body.add(Box.createVerticalStrut(14));
+
+        JPanel alertsSection = createAlertsSection();
+        alertsSection.setAlignmentX(LEFT_ALIGNMENT);
+        body.add(alertsSection);
         body.add(Box.createVerticalStrut(10));
 
         JPanel footer = UIComponents.createNoteLine(
@@ -204,21 +198,38 @@ public class DashboardPanel extends JPanel {
         return header;
     }
 
+    private JPanel createQuickActionsSection() {
+        JPanel grid = new JPanel(new GridLayout(1, 4, 12, 12));
+        grid.setOpaque(false);
+        grid.add(new QuickActionCard("Add donors", "Register a donor",
+                Icons.DONORS, Theme.TEXT, this::openAddDonor));
+        grid.add(new QuickActionCard("Add patient", "Register a patient",
+                Icons.PATIENTS, Theme.TEXT, this::openAddPatient));
+        grid.add(new QuickActionCard("Add donation", "Record a donation",
+                Icons.DONATIONS, Theme.ACCENT, this::openAddDonation));
+        grid.add(new QuickActionCard("Add request", "Create a request",
+                Icons.REQUESTS, Theme.ACCENT, this::openAddRequest));
+
+        SectionHeader header = new SectionHeader("Quick actions",
+                Icons.ADD, Theme.ACCENT, null);
+        return createCardSection(header, grid);
+    }
+
     private JPanel createInventorySection() {
-        JPanel list = new JPanel(new GridLayout(8, 1, 0, 4));
-        list.setOpaque(false);
+        JPanel grid = new JPanel(new GridLayout(1, 8, 10, 10));
+        grid.setOpaque(false);
         for (String group : Validators.BLOOD_GROUPS) {
-            InventoryIndicator indicator = new InventoryIndicator(group,
+            BloodGroupCard card = new BloodGroupCard(group,
                     selected -> openInventory(selected, null));
-            inventoryIndicators.put(group, indicator);
-            list.add(indicator);
+            bloodGroupCards.put(group, card);
+            grid.add(card);
         }
 
         JButton openBtn = createLinkButton("Open inventory",
                 () -> openInventory(null, null));
         SectionHeader header = new SectionHeader("Available units by blood group",
                 Icons.PACKAGE, Theme.ACCENT, openBtn);
-        return createCardSection(header, list);
+        return createCardSection(header, grid);
     }
 
     private JPanel createAlertsSection() {
@@ -233,13 +244,6 @@ public class DashboardPanel extends JPanel {
                 () -> openInventory(null, null));
         SectionHeader header = new SectionHeader("Stock alerts",
                 Icons.ALERT_TRIANGLE, Theme.WARNING_TEXT, openBtn);
-        return createCardSection(header, scroll);
-    }
-
-    private JPanel createRecentSection(String title, String iconName, Color iconColor,
-                                       JScrollPane scroll, Runnable onViewAll) {
-        JButton viewAll = createLinkButton("View all", onViewAll);
-        SectionHeader header = new SectionHeader(title, iconName, iconColor, viewAll);
         return createCardSection(header, scroll);
     }
 
@@ -264,37 +268,6 @@ public class DashboardPanel extends JPanel {
         return button;
     }
 
-    private void configureRecentTables() {
-        configureTableColumns(donationTable);
-        configureTableColumns(requestTable);
-        makeReadOnlyUnselectable(donationTable, donationScroll);
-        makeReadOnlyUnselectable(requestTable, requestScroll);
-    }
-
-    private void makeReadOnlyUnselectable(JTable table, JScrollPane scroll) {
-        table.setRowSelectionAllowed(false);
-        table.setColumnSelectionAllowed(false);
-        table.setCellSelectionEnabled(false);
-        table.setFocusable(false);
-        table.setPreferredScrollableViewportSize(new Dimension(0, Theme.TABLE_ROW_HEIGHT * 5));
-
-        scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
-        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setWheelScrollingEnabled(false);
-        scroll.setPreferredSize(new Dimension(0, Theme.TABLE_ROW_HEIGHT * 5 + 40));
-    }
-
-    private void configureTableColumns(JTable table) {
-        table.getColumnModel().getColumn(0).setPreferredWidth(46);
-        table.getColumnModel().getColumn(0).setMaxWidth(64);
-        table.getColumnModel().getColumn(1).setPreferredWidth(140);
-        table.getColumnModel().getColumn(2).setPreferredWidth(95);
-        table.getColumnModel().getColumn(3).setPreferredWidth(130);
-        if (table instanceof ModernTable modernTable) {
-            modernTable.setStatusColumn(3);
-        }
-    }
-
     private void navigateTo(String card) {
         if (onNavigate != null) {
             onNavigate.accept(card);
@@ -306,6 +279,35 @@ public class DashboardPanel extends JPanel {
             onOpenInventory.accept(bloodGroup, status);
         } else {
             navigateTo(MainView.INVENTORY);
+        }
+    }
+
+    private Frame ownerFrame() {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        return window instanceof Frame frame ? frame : null;
+    }
+
+    private void openAddDonor() {
+        if (new DonorDialog(ownerFrame(), null).isSaved()) {
+            loadData();
+        }
+    }
+
+    private void openAddPatient() {
+        if (new PatientDialog(ownerFrame(), null).isSaved()) {
+            loadData();
+        }
+    }
+
+    private void openAddDonation() {
+        if (new DonationDialog(ownerFrame()).isSaved()) {
+            loadData();
+        }
+    }
+
+    private void openAddRequest() {
+        if (new RequestDialog(ownerFrame()).isSaved()) {
+            loadData();
         }
     }
 
@@ -352,52 +354,13 @@ public class DashboardPanel extends JPanel {
         pendingCard.setValue(String.valueOf(data.getPendingRequests()));
         donationCard.setValue(String.valueOf(data.getTotalDonations()));
 
-        int maxGroupCount = data.getInventoryByGroup().values().stream()
-                .mapToInt(Integer::intValue)
-                .max()
-                .orElse(1);
-        for (Map.Entry<String, InventoryIndicator> entry : inventoryIndicators.entrySet()) {
+        for (Map.Entry<String, BloodGroupCard> entry : bloodGroupCards.entrySet()) {
             int count = data.getInventoryByGroup().getOrDefault(entry.getKey(), 0);
-            entry.getValue().update(count, Math.max(1, maxGroupCount));
+            entry.getValue().update(count);
         }
-
-        donationModel.setRowCount(0);
-        for (Donation donation : data.getRecentDonations()) {
-            donationModel.addRow(new Object[]{
-                    donation.getDonationId(),
-                    donation.getDonorName(),
-                    donation.getDonationDate(),
-                    donation.getScreeningStatus()
-            });
-        }
-        showRecent(donationScroll, donationTable, data.getRecentDonations().isEmpty(),
-                "No donations recorded yet.");
-
-        requestModel.setRowCount(0);
-        for (BloodRequest request : data.getRecentRequests()) {
-            requestModel.addRow(new Object[]{
-                    request.getRequestId(),
-                    request.getPatientName(),
-                    request.getRequestDate(),
-                    request.getStatus()
-            });
-        }
-        showRecent(requestScroll, requestTable, data.getRecentRequests().isEmpty(),
-                "No blood requests recorded yet.");
 
         populateAlerts(data);
         updatedLabel.setText("Updated " + LocalTime.now().format(TIME));
-    }
-
-    private void showRecent(JScrollPane scroll, JTable table, boolean empty, String message) {
-        scroll.setViewportView(empty ? emptyState(message) : table);
-    }
-
-    private JPanel emptyState(String message) {
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBackground(Theme.CARD);
-        panel.add(UIComponents.createSubtitle(message));
-        return panel;
     }
 
     private void populateAlerts(ReportService.DashboardData data) {
@@ -431,36 +394,7 @@ public class DashboardPanel extends JPanel {
 
         alertsContent.add(Box.createVerticalStrut(10));
 
-        // 2. Low Stock
-        addAlertHeading("Low stock (" + ReportService.LOW_STOCK_THRESHOLD + " units or fewer)",
-                Icons.ALERT_CIRCLE,
-                data.getLowStockByGroup().isEmpty() ? Theme.SUCCESS : Theme.WARNING_TEXT);
-        if (data.getAvailableUnits() == 0) {
-            addAlertNote("No available stock recorded.");
-        } else if (data.getLowStockByGroup().isEmpty()) {
-            alertsContent.add(new AlertItem(
-                    Icons.ALERT_CIRCLE, Theme.SUCCESS, Theme.SUCCESS_SOFT,
-                    "All blood groups have healthy stock.",
-                    new StatusBadge("Healthy", StatusBadge.Tone.SUCCESS), null));
-        } else {
-            data.getLowStockByGroup().forEach((group, count) -> {
-                boolean out = count == 0;
-                Color accent = out ? Theme.DANGER : Theme.WARNING_TEXT;
-                Color bg = out ? Theme.DANGER_SOFT : Theme.WARNING_SOFT;
-                StatusBadge badge = new StatusBadge(
-                        out ? "Out of stock" : "Low stock",
-                        out ? StatusBadge.Tone.DANGER : StatusBadge.Tone.WARNING);
-                alertsContent.add(new AlertItem(
-                        Icons.ALERT_CIRCLE, accent, bg,
-                        stockText(group, count), badge,
-                        () -> openInventory(group, "AVAILABLE")));
-                alertsContent.add(Box.createVerticalStrut(4));
-            });
-        }
-
-        alertsContent.add(Box.createVerticalStrut(10));
-
-        // 3. Expiring Soon
+        // 2. Expiring Soon
         addAlertHeading("Expiring within " + EXPIRY_WINDOW_DAYS + " days",
                 Icons.CLOCK,
                 data.getExpiringSoon().isEmpty() ? Theme.TEXT_MUTED : Theme.WARNING_TEXT);
@@ -481,13 +415,6 @@ public class DashboardPanel extends JPanel {
         }
 
         finishAlerts();
-    }
-
-    private String stockText(String group, int count) {
-        if (count == 0) {
-            return group + " - out of stock";
-        }
-        return group + " - " + count + (count == 1 ? " unit left" : " units left");
     }
 
     private String expiryText(BloodUnit unit) {
