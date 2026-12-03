@@ -6,6 +6,10 @@ import com.bloodbank.model.Donor;
 import com.bloodbank.service.DonationService;
 import com.bloodbank.service.DonorService;
 import com.bloodbank.ui.UIComponents;
+import com.bloodbank.ui.components.ModernComboBox;
+import com.bloodbank.ui.components.SearchField;
+import com.bloodbank.ui.theme.Theme;
+import com.bloodbank.util.Validators;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -14,10 +18,17 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
@@ -25,16 +36,22 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 
 /** Form for recording a donation and optionally screening it as accepted. */
 public class DonationDialog extends JDialog {
 
-    private final JComboBox<String> donorCombo = new JComboBox<>();
-    private final Map<String, Integer> donorIds = new LinkedHashMap<>();
+    private static final String[] DONOR_COLUMNS = {"ID", "Name", "Group", "Phone"};
+
+    private final SearchField donorSearchField = new SearchField();
+    private final ModernComboBox<String> bloodGroupFilter = new ModernComboBox<>();
+    private final JTable donorTable = UIComponents.createTable(DONOR_COLUMNS);
+    private final DefaultTableModel donorTableModel = (DefaultTableModel) donorTable.getModel();
+    private final JLabel donorStatusLabel = UIComponents.createSubtitle("Loading donors…");
+
     private final JTextField dateField = new JTextField(LocalDate.now().toString(), 12);
     private final JTextField quantityField = new JTextField("350", 12);
     private final JComboBox<String> statusCombo =
@@ -44,31 +61,26 @@ public class DonationDialog extends JDialog {
     private final JTextField notesField = new JTextField(22);
     private final JButton saveButton = UIComponents.createPrimaryButton("Save donation");
 
+    private List<Donor> allDonors = new ArrayList<>();
+    private List<Donor> displayedDonors = new ArrayList<>();
     private boolean saved;
 
     public DonationDialog(Frame owner) {
         super(owner, "Record donation", true);
         buildUi();
         pack();
+        setMinimumSize(new Dimension(580, 520));
         setLocationRelativeTo(owner);
         loadDonors();
         setVisible(true);
     }
 
     private void buildUi() {
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(20, 24, 12, 24));
-        GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(6, 6, 6, 6);
-        c.anchor = GridBagConstraints.LINE_END;
-
-        addField(form, c, 0, "Donor:", donorCombo);
-        addField(form, c, 1, "Date (yyyy-MM-dd):", dateField);
-        addField(form, c, 2, "Quantity (ml):", quantityField);
-        addField(form, c, 3, "Screening:", statusCombo);
-        addField(form, c, 4, "Component:", componentCombo);
-        addField(form, c, 5, "Notes:", notesField);
-        add(form, BorderLayout.CENTER);
+        JPanel content = new JPanel(new BorderLayout(0, 12));
+        content.setBorder(BorderFactory.createEmptyBorder(20, 24, 12, 24));
+        content.add(buildDonorSelector(), BorderLayout.CENTER);
+        content.add(buildDetailsForm(), BorderLayout.SOUTH);
+        add(content, BorderLayout.CENTER);
 
         componentCombo.setEnabled(false);
         statusCombo.addActionListener(event ->
@@ -86,12 +98,107 @@ public class DonationDialog extends JDialog {
         getRootPane().setDefaultButton(saveButton);
     }
 
+    private JPanel buildDonorSelector() {
+        JPanel section = new JPanel(new BorderLayout(0, 8));
+
+        bloodGroupFilter.addItem("ALL");
+        Validators.BLOOD_GROUPS.forEach(bloodGroupFilter::addItem);
+        bloodGroupFilter.setPreferredSize(new Dimension(110, Theme.CONTROL_HEIGHT));
+
+        donorSearchField.setPlaceholder("Search donor ID or name…");
+        donorSearchField.setMinimumSize(new Dimension(140, Theme.CONTROL_HEIGHT));
+
+        JPanel filterRow = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = 0;
+        c.insets = new Insets(0, 0, 0, 8);
+        c.anchor = GridBagConstraints.WEST;
+
+        c.gridx = 0;
+        filterRow.add(new JLabel("Donor:"), c);
+
+        c.gridx = 1;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        filterRow.add(donorSearchField, c);
+
+        c.gridx = 2;
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
+        filterRow.add(UIComponents.createSubtitle("Group:"), c);
+
+        c.gridx = 3;
+        c.insets = new Insets(0, 0, 0, 0);
+        filterRow.add(bloodGroupFilter, c);
+
+        donorTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        donorTable.getColumnModel().getColumn(0).setPreferredWidth(55);
+        donorTable.getColumnModel().getColumn(1).setPreferredWidth(200);
+        donorTable.getColumnModel().getColumn(2).setPreferredWidth(70);
+        donorTable.getColumnModel().getColumn(3).setPreferredWidth(120);
+
+        JScrollPane scrollPane = UIComponents.createScrollPane(donorTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
+        scrollPane.setPreferredSize(new Dimension(480, 150));
+
+        donorSearchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                applyDonorFilter();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                applyDonorFilter();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                applyDonorFilter();
+            }
+        });
+        donorSearchField.addActionListener(event -> {
+            if (!displayedDonors.isEmpty() && donorTable.getSelectedRow() < 0) {
+                donorTable.setRowSelectionInterval(0, 0);
+            }
+        });
+        bloodGroupFilter.addActionListener(event -> applyDonorFilter());
+        donorTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                updateDonorStatusLabel();
+            }
+        });
+
+        section.add(filterRow, BorderLayout.NORTH);
+        section.add(scrollPane, BorderLayout.CENTER);
+        section.add(donorStatusLabel, BorderLayout.SOUTH);
+        return section;
+    }
+
+    private JPanel buildDetailsForm() {
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(6, 6, 6, 6);
+        c.anchor = GridBagConstraints.LINE_END;
+
+        addField(form, c, 0, "Date (yyyy-MM-dd):", dateField);
+        addField(form, c, 1, "Quantity (ml):", quantityField);
+        addField(form, c, 2, "Screening:", statusCombo);
+        addField(form, c, 3, "Component:", componentCombo);
+        addField(form, c, 4, "Notes:", notesField);
+        return form;
+    }
+
     private void addField(JPanel panel, GridBagConstraints c, int row,
                           String label, Component field) {
         c.gridx = 0;
         c.gridy = row;
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
         panel.add(new JLabel(label), c);
         c.gridx = 1;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
         c.anchor = GridBagConstraints.LINE_START;
         panel.add(field, c);
         c.anchor = GridBagConstraints.LINE_END;
@@ -107,18 +214,15 @@ public class DonationDialog extends JDialog {
             @Override
             protected void done() {
                 try {
-                    for (Donor donor : get()) {
-                        String label = donor.getDonorId() + " - " + donor.getName()
-                                + " (" + donor.getBloodGroup() + ")";
-                        donorIds.put(label, donor.getDonorId());
-                        donorCombo.addItem(label);
-                    }
-                    if (donorCombo.getItemCount() == 0) {
+                    allDonors = get();
+                    applyDonorFilter();
+                    if (allDonors.isEmpty()) {
                         JOptionPane.showMessageDialog(DonationDialog.this,
                                 "Register a donor before recording a donation.",
                                 "No donors", JOptionPane.WARNING_MESSAGE);
                     }
                 } catch (ExecutionException e) {
+                    donorStatusLabel.setText("Could not load donors.");
                     JOptionPane.showMessageDialog(DonationDialog.this,
                             e.getCause().getMessage(), "Could not load donors",
                             JOptionPane.ERROR_MESSAGE);
@@ -129,13 +233,87 @@ public class DonationDialog extends JDialog {
         }.execute();
     }
 
+    private void applyDonorFilter() {
+        Donor previouslySelected = selectedDonor();
+        Integer previousId = previouslySelected == null ? null : previouslySelected.getDonorId();
+
+        String rawQuery = donorSearchField.getText();
+        String query = rawQuery == null ? "" : rawQuery.trim().toLowerCase(Locale.ROOT);
+        String idQuery = query.startsWith("#") ? query.substring(1) : query;
+        String selectedGroup = (String) bloodGroupFilter.getSelectedItem();
+
+        List<Donor> filtered = new ArrayList<>();
+        for (Donor donor : allDonors) {
+            if (selectedGroup != null && !"ALL".equals(selectedGroup)
+                    && !selectedGroup.equalsIgnoreCase(donor.getBloodGroup())) {
+                continue;
+            }
+            if (!query.isEmpty()) {
+                boolean idMatches = !idQuery.isEmpty()
+                        && String.valueOf(donor.getDonorId()).contains(idQuery);
+                boolean nameMatches = donor.getName() != null
+                        && donor.getName().toLowerCase(Locale.ROOT).contains(query);
+                if (!idMatches && !nameMatches) {
+                    continue;
+                }
+            }
+            filtered.add(donor);
+        }
+
+        displayedDonors = filtered;
+        donorTableModel.setRowCount(0);
+        int restoreRow = -1;
+        for (int i = 0; i < filtered.size(); i++) {
+            Donor donor = filtered.get(i);
+            donorTableModel.addRow(new Object[]{
+                    donor.getDonorId(),
+                    donor.getName(),
+                    donor.getBloodGroup(),
+                    donor.getPhone()
+            });
+            if (previousId != null && donor.getDonorId() == previousId) {
+                restoreRow = i;
+            }
+        }
+
+        if (restoreRow >= 0) {
+            donorTable.setRowSelectionInterval(restoreRow, restoreRow);
+        } else if (filtered.size() == 1) {
+            donorTable.setRowSelectionInterval(0, 0);
+        } else {
+            donorTable.clearSelection();
+        }
+        updateDonorStatusLabel();
+    }
+
+    private void updateDonorStatusLabel() {
+        Donor selected = selectedDonor();
+        if (selected != null) {
+            donorStatusLabel.setText("Selected: #" + selected.getDonorId()
+                    + " — " + selected.getName() + " (" + selected.getBloodGroup() + ")");
+        } else if (displayedDonors.isEmpty()) {
+            donorStatusLabel.setText(allDonors.isEmpty()
+                    ? "No donors registered."
+                    : "No donors match the current filter.");
+        } else {
+            donorStatusLabel.setText("Select a donor from the list ("
+                    + displayedDonors.size() + " matching).");
+        }
+    }
+
+    private Donor selectedDonor() {
+        int row = donorTable.getSelectedRow();
+        return row < 0 || row >= displayedDonors.size() ? null : displayedDonors.get(row);
+    }
+
     private Donation collectDonation() {
-        Integer donorId = donorIds.get(donorCombo.getSelectedItem());
-        if (donorId == null) {
+        Donor donor = selectedDonor();
+        if (donor == null) {
             JOptionPane.showMessageDialog(this, "Select a donor.",
                     "Validation error", JOptionPane.WARNING_MESSAGE);
             return null;
         }
+        int donorId = donor.getDonorId();
 
         LocalDate date;
         try {
