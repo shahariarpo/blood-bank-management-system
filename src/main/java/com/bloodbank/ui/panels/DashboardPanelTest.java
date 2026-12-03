@@ -3,12 +3,11 @@ package com.bloodbank.ui.panels;
 import com.bloodbank.database.DatabaseConnection;
 import com.bloodbank.database.DatabaseInitializer;
 import com.bloodbank.service.ReportService;
-import com.bloodbank.ui.components.InventoryIndicator;
+import com.bloodbank.ui.components.BloodGroupCard;
 import com.bloodbank.ui.components.StatCard;
 import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.JLabel;
-import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
@@ -264,14 +263,15 @@ public final class DashboardPanelTest {
         check("Every metric card has an icon",
                 cards.stream().allMatch(DashboardPanelTest::hasIcon));
 
-        List<InventoryIndicator> indicators = findAll(panel, InventoryIndicator.class);
-        check("Inventory overview is present", !indicators.isEmpty());
-        check("Inventory overview lists every blood group", indicators.size() == 8);
+        List<BloodGroupCard> groupCards = findAll(panel, BloodGroupCard.class);
+        check("Inventory overview is present", !groupCards.isEmpty());
+        check("Inventory overview lists every blood group", groupCards.size() == 8);
         check("Empty inventory values are zero",
-                indicators.stream().allMatch(ind -> ind.getCount() == 0));
-        check("Empty donations state", findLabel(panel, "No donations recorded yet.") != null);
-        check("Empty requests state",
-                findLabel(panel, "No blood requests recorded yet.") != null);
+                groupCards.stream().allMatch(card -> card.getCount() == 0));
+        check("Recent donations section is removed",
+                findLabel(panel, "Recent donations") == null);
+        check("Recent requests section is removed",
+                findLabel(panel, "Recent requests") == null);
         check("Empty alerts state",
                 findLabel(panel, "No stock or activity recorded yet.") != null);
         check("The obsolete expired-units card is gone", findLabel(panel, "Expired units") == null);
@@ -290,22 +290,9 @@ public final class DashboardPanelTest {
         check("Live donation card matches the service",
                 cardValue(cards, "Total donations")
                         .equals(String.valueOf(live.getTotalDonations())));
-
-        JTable donations = findTable(panel, "Donor");
-        JTable requests = findTable(panel, "Patient");
-        check("Live recent donations match the service",
-                donations != null
-                        && donations.getRowCount() == live.getRecentDonations().size());
-        check("Live recent requests match the service",
-                requests != null
-                        && requests.getRowCount() == live.getRecentRequests().size());
-        check("Populated recent donations show every seeded row",
-                donations != null && donations.getRowCount() == 2);
-        check("Populated recent requests show every seeded row",
-                requests != null && requests.getRowCount() == 1);
         check("Inventory overview shows the seeded A+ unit",
-                indicators.stream().anyMatch(ind -> "A+".equals(ind.getBloodGroup())
-                        && ind.getCount() == 1));
+                groupCards.stream().anyMatch(card -> "A+".equals(card.getBloodGroup())
+                        && card.getCount() == 1));
 
         check("Expired-units heading rendered",
                 findLabel(panel, "Expired units") != null);
@@ -322,9 +309,6 @@ public final class DashboardPanelTest {
                 findLabel(panel, "Expiring within " + ReportService.EXPIRING_WINDOW_DAYS
                         + " days") != null);
         check("Expiring-unit row rendered", findLabelStartingWith(panel, "Unit #") != null);
-        check("View all actions are present",
-                findAll(panel, javax.swing.JButton.class).stream()
-                        .filter(btn -> "View all".equals(btn.getText())).count() == 2);
     }
 
     private static String cardValue(List<StatCard> cards, String label) {
@@ -376,30 +360,6 @@ public final class DashboardPanelTest {
             }
         }
         return null;
-    }
-
-    private static JTable findTable(Container container, String columnName) {
-        for (Component child : container.getComponents()) {
-            if (child instanceof JTable table && hasColumn(table, columnName)) {
-                return table;
-            }
-            if (child instanceof Container nested) {
-                JTable found = findTable(nested, columnName);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static boolean hasColumn(JTable table, String columnName) {
-        for (int column = 0; column < table.getColumnCount(); column++) {
-            if (columnName.equals(table.getColumnName(column))) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static <T> List<T> findAll(Container container, Class<T> type) {
