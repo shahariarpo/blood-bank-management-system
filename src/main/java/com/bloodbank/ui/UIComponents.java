@@ -172,7 +172,7 @@ public final class UIComponents {
     public static StatCard createStatCard(String label, String value, Color valueColor,
                                           String iconName) {
         return new StatCard(label, value, valueColor,
-                Icons.get(iconName, 22, Theme.mix(valueColor, Theme.CARD, 0.35f)));
+                Icons.get(iconName, 20, valueColor));
     }
 
     /** White card with a heading and any content component inside it. */

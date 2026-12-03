@@ -3,6 +3,7 @@ package com.bloodbank.ui.panels;
 import com.bloodbank.database.DatabaseConnection;
 import com.bloodbank.database.DatabaseInitializer;
 import com.bloodbank.service.ReportService;
+import com.bloodbank.ui.components.InventoryIndicator;
 import com.bloodbank.ui.components.StatCard;
 import com.bloodbank.ui.theme.Theme;
 
@@ -263,17 +264,11 @@ public final class DashboardPanelTest {
         check("Every metric card has an icon",
                 cards.stream().allMatch(DashboardPanelTest::hasIcon));
 
-        JTable inventory = findTable(panel, "Blood group");
-        check("Inventory overview is present", inventory != null);
-        if (inventory != null) {
-            check("Inventory overview lists every blood group", inventory.getRowCount() == 8);
-            boolean allZero = true;
-            for (int row = 0; row < inventory.getRowCount(); row++) {
-                Object value = inventory.getValueAt(row, 1);
-                allZero &= Integer.valueOf(0).equals(value);
-            }
-            check("Empty inventory values are zero", allZero);
-        }
+        List<InventoryIndicator> indicators = findAll(panel, InventoryIndicator.class);
+        check("Inventory overview is present", !indicators.isEmpty());
+        check("Inventory overview lists every blood group", indicators.size() == 8);
+        check("Empty inventory values are zero",
+                indicators.stream().allMatch(ind -> ind.getCount() == 0));
         check("Empty donations state", findLabel(panel, "No donations recorded yet.") != null);
         check("Empty requests state",
                 findLabel(panel, "No blood requests recorded yet.") != null);
@@ -309,9 +304,11 @@ public final class DashboardPanelTest {
         check("Populated recent requests show every seeded row",
                 requests != null && requests.getRowCount() == 1);
         check("Inventory overview shows the seeded A+ unit",
-                inventory != null && "A+".equals(inventory.getValueAt(0, 0))
-                        && Integer.valueOf(1).equals(inventory.getValueAt(0, 1)));
+                indicators.stream().anyMatch(ind -> "A+".equals(ind.getBloodGroup())
+                        && ind.getCount() == 1));
 
+        check("Expired-units heading rendered",
+                findLabel(panel, "Expired units") != null);
         check("Low-stock heading rendered",
                 findLabel(panel, "Low stock (" + ReportService.LOW_STOCK_THRESHOLD
                         + " units or fewer)") != null);
@@ -325,6 +322,9 @@ public final class DashboardPanelTest {
                 findLabel(panel, "Expiring within " + ReportService.EXPIRING_WINDOW_DAYS
                         + " days") != null);
         check("Expiring-unit row rendered", findLabelStartingWith(panel, "Unit #") != null);
+        check("View all actions are present",
+                findAll(panel, javax.swing.JButton.class).stream()
+                        .filter(btn -> "View all".equals(btn.getText())).count() == 2);
     }
 
     private static String cardValue(List<StatCard> cards, String label) {

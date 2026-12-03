@@ -34,12 +34,24 @@ public final class Icons {
     public static final String LOGOUT = "log-out";
     public static final String NOTIFICATIONS = "bell";
     public static final String CALENDAR = "calendar-days";
+    public static final String REFRESH = "refresh-cw";
+    public static final String DONORS_ROUND = "users-round";
+    public static final String PACKAGE = "package";
+    public static final String ALERT_TRIANGLE = "triangle-alert";
+    public static final String CALENDAR_X = "calendar-x";
+    public static final String ALERT_CIRCLE = "alert-circle";
+    public static final String CLOCK = "clock";
+    public static final String RECENT_DONATIONS = "heart-handshake";
+    public static final String RECENT_REQUESTS = "file-text";
+    public static final String ARROW_RIGHT = "arrow-right";
 
     public static final int DEFAULT_SIZE = 18;
 
     private static final List<String> NAMES = List.of(
             DASHBOARD, DONORS, DONATIONS, INVENTORY, PATIENTS, REQUESTS, REPORTS,
-            ADD, SEARCH, EDIT, DELETE, SETTINGS, LOGOUT, NOTIFICATIONS, CALENDAR);
+            ADD, SEARCH, EDIT, DELETE, SETTINGS, LOGOUT, NOTIFICATIONS, CALENDAR,
+            REFRESH, DONORS_ROUND, PACKAGE, ALERT_TRIANGLE, CALENDAR_X,
+            ALERT_CIRCLE, CLOCK, RECENT_DONATIONS, RECENT_REQUESTS, ARROW_RIGHT);
 
     private static final Map<String, Icon> CACHE = new ConcurrentHashMap<>();
 

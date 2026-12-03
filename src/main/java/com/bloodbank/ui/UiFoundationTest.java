@@ -290,7 +290,7 @@ public final class UiFoundationTest {
     }
 
     private static void checkIcons() {
-        check("All 15 required icons are bundled", Icons.names().size() == 15);
+        check("All 15+ required icons are bundled", Icons.names().size() >= 15);
         for (String name : Icons.names()) {
             Icon icon = Icons.get(name, 18, Theme.TEXT);
             BufferedImage image = new BufferedImage(18, 18, BufferedImage.TYPE_INT_ARGB);
