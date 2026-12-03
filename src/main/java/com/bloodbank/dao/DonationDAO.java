@@ -56,16 +56,38 @@ public final class DonationDAO {
     }
 
     public static List<Donation> search(String keyword) throws SQLException {
-        String pattern = "%" + keyword + "%";
-        return query(SELECT_JOINED
-                        + " WHERE do.name LIKE ? OR CAST(d.donation_id AS TEXT) LIKE ?"
-                        + " OR d.screening_status LIKE ? OR d.donation_date LIKE ?"
-                        + " ORDER BY d.donation_date DESC, d.donation_id DESC",
-                statement -> {
-                    for (int i = 1; i <= 4; i++) {
-                        statement.setString(i, pattern);
-                    }
-                });
+        return search(keyword, "ALL");
+    }
+
+    /** Optional keyword and screening-status filters; "ALL" means no status filter. */
+    public static List<Donation> search(String keyword, String screeningStatus)
+            throws SQLException {
+        StringBuilder sql = new StringBuilder(SELECT_JOINED);
+        List<Object> parameters = new ArrayList<>();
+        List<String> conditions = new ArrayList<>();
+
+        if (keyword != null && !keyword.isBlank()) {
+            conditions.add("(do.name LIKE ? OR CAST(d.donation_id AS TEXT) LIKE ?"
+                    + " OR d.screening_status LIKE ? OR d.donation_date LIKE ?)");
+            String pattern = "%" + keyword.trim() + "%";
+            for (int i = 0; i < 4; i++) {
+                parameters.add(pattern);
+            }
+        }
+        if (screeningStatus != null && !"ALL".equals(screeningStatus)) {
+            conditions.add("d.screening_status = ?");
+            parameters.add(screeningStatus);
+        }
+        if (!conditions.isEmpty()) {
+            sql.append(" WHERE ").append(String.join(" AND ", conditions));
+        }
+        sql.append(" ORDER BY d.donation_date DESC, d.donation_id DESC");
+
+        return query(sql.toString(), statement -> {
+            for (int i = 0; i < parameters.size(); i++) {
+                statement.setString(i + 1, (String) parameters.get(i));
+            }
+        });
     }
 
     public static Optional<Donation> findById(int donationId) throws SQLException {

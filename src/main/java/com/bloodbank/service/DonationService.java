@@ -13,6 +13,9 @@ import java.util.Optional;
 /** Business rules for donations and screening decisions. */
 public final class DonationService {
 
+    public static final List<String> SCREENING_STATUSES =
+            List.of("PENDING", "ACCEPTED", "REJECTED");
+
     private DonationService() {
         // Service class - no instances.
     }
@@ -22,9 +25,19 @@ public final class DonationService {
     }
 
     public static List<Donation> search(String keyword) throws SQLException {
-        return Validators.isBlank(keyword)
-                ? DonationDAO.findAll()
-                : DonationDAO.search(keyword.trim());
+        return search(keyword, "ALL");
+    }
+
+    /** Optional keyword and screening-status filters; "ALL" means no status filter. */
+    public static List<Donation> search(String keyword, String screeningStatus)
+            throws SQLException {
+        String status = Validators.isBlank(screeningStatus)
+                ? "ALL" : screeningStatus.trim().toUpperCase();
+        if (!"ALL".equals(status) && !SCREENING_STATUSES.contains(status)) {
+            throw new IllegalArgumentException("Select a valid screening status.");
+        }
+        String searchTerm = Validators.isBlank(keyword) ? "" : keyword.trim();
+        return DonationDAO.search(searchTerm, status);
     }
 
     public static List<Donation> findByDonorId(int donorId) throws SQLException {
@@ -97,8 +110,7 @@ public final class DonationService {
         if (donation.getQuantityMl() < 1 || donation.getQuantityMl() > 2000) {
             throw new IllegalArgumentException("Quantity must be between 1 and 2000 ml.");
         }
-        if (!List.of("PENDING", "ACCEPTED", "REJECTED")
-                .contains(donation.getScreeningStatus())) {
+        if (!SCREENING_STATUSES.contains(donation.getScreeningStatus())) {
             throw new IllegalArgumentException("Select a valid screening status.");
         }
     }

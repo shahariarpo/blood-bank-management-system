@@ -4,9 +4,11 @@ import com.bloodbank.model.Donation;
 import com.bloodbank.service.DonationService;
 import com.bloodbank.ui.UIComponents;
 import com.bloodbank.ui.components.ModernButton;
+import com.bloodbank.ui.components.ModernComboBox;
 import com.bloodbank.ui.components.SearchField;
 import com.bloodbank.ui.dialogs.DonationDialog;
 import com.bloodbank.ui.dialogs.DonationProcessDialog;
+import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.Box;
 import javax.swing.JButton;
@@ -17,8 +19,12 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -31,6 +37,7 @@ public class DonationPanel extends JPanel {
     };
 
     private final SearchField searchField = new SearchField();
+    private final ModernComboBox<String> screeningFilter = new ModernComboBox<>();
     private final JButton searchButton =
             new ModernButton("Search", ModernButton.Variant.SECONDARY);
     private final JButton clearButton =
@@ -50,6 +57,9 @@ public class DonationPanel extends JPanel {
     public DonationPanel() {
         setLayout(new BorderLayout());
         setBackground(UIComponents.LIGHT_GREY);
+
+        screeningFilter.addItem("ALL");
+        DonationService.SCREENING_STATUSES.forEach(screeningFilter::addItem);
 
         JPanel top = new JPanel(new BorderLayout());
         top.add(UIComponents.createPageHeader(
@@ -79,9 +89,11 @@ public class DonationPanel extends JPanel {
         searchField.addActionListener(event -> loadDonations());
         clearButton.addActionListener(event -> {
             searchField.setText("");
+            screeningFilter.setSelectedItem("ALL");
             loadDonations();
         });
         refreshButton.addActionListener(event -> loadDonations());
+        screeningFilter.addActionListener(event -> loadDonations());
         addButton.addActionListener(event -> openAddDialog());
         processButton.addActionListener(event -> openProcessDialog());
 
@@ -90,15 +102,56 @@ public class DonationPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = UIComponents.createToolbar(new FlowLayout(FlowLayout.LEFT));
+        JPanel toolbar = UIComponents.createToolbar(new GridBagLayout());
+
         searchField.setPlaceholder("Search donations…");
-        toolbar.add(searchField);
-        toolbar.add(searchButton);
-        toolbar.add(clearButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(refreshButton);
-        toolbar.add(Box.createHorizontalStrut(10));
-        toolbar.add(addButton);
+        searchField.setMinimumSize(new Dimension(100, Theme.CONTROL_HEIGHT));
+        screeningFilter.setPreferredSize(new Dimension(140, Theme.CONTROL_HEIGHT));
+
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = 0;
+        constraints.insets = new Insets(0, 0, 0, 6);
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.fill = GridBagConstraints.NONE;
+
+        int column = 0;
+
+        // Only the search field grows, so the filter row never wraps.
+        constraints.gridx = column++;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(searchField, constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column++;
+        toolbar.add(UIComponents.createSubtitle("Screening:"), constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(screeningFilter, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(searchButton, constraints);
+
+        constraints.gridx = column++;
+        toolbar.add(clearButton, constraints);
+
+        constraints.gridx = column++;
+        constraints.weightx = 0.15;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        toolbar.add(Box.createHorizontalGlue(), constraints);
+
+        constraints.weightx = 0;
+        constraints.fill = GridBagConstraints.NONE;
+
+        constraints.gridx = column++;
+        toolbar.add(refreshButton, constraints);
+
+        constraints.gridx = column;
+        constraints.insets = new Insets(0, 0, 0, 0);
+        toolbar.add(addButton, constraints);
+
         return toolbar;
     }
 
@@ -115,15 +168,15 @@ public class DonationPanel extends JPanel {
     private void loadDonations() {
         busy = true;
         updateActionButtons();
-        searchButton.setEnabled(false);
-        refreshButton.setEnabled(false);
-        addButton.setEnabled(false);
+        setControlsEnabled(false);
 
         String keyword = searchField.getText();
+        String screeningStatus = (String) screeningFilter.getSelectedItem();
+
         new SwingWorker<List<Donation>, Void>() {
             @Override
             protected List<Donation> doInBackground() throws Exception {
-                return DonationService.search(keyword);
+                return DonationService.search(keyword, screeningStatus);
             }
 
             @Override
@@ -138,13 +191,20 @@ public class DonationPanel extends JPanel {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } finally {
-                    searchButton.setEnabled(true);
-                    refreshButton.setEnabled(true);
-                    addButton.setEnabled(true);
+                    setControlsEnabled(true);
                     updateActionButtons();
                 }
             }
         }.execute();
+    }
+
+    private void setControlsEnabled(boolean enabled) {
+        searchField.setEnabled(enabled);
+        screeningFilter.setEnabled(enabled);
+        searchButton.setEnabled(enabled);
+        clearButton.setEnabled(enabled);
+        refreshButton.setEnabled(enabled);
+        addButton.setEnabled(enabled);
     }
 
     private void populate(List<Donation> donations) {

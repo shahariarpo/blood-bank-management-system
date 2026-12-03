@@ -338,6 +338,25 @@ public class Main {
             }
             System.out.println("  REJECTED ok - no unit created");
 
+            int acceptedMatches = DonationService.search("M5 Test Donor", "ACCEPTED").size();
+            int rejectedMatches = DonationService.search("M5 Test Donor", "REJECTED").size();
+            int pendingMatches = DonationService.search("M5 Test Donor", "PENDING").size();
+            int allMatches = DonationService.search("M5 Test Donor", "ALL").size();
+            if (acceptedMatches != 2 || rejectedMatches != 1
+                    || pendingMatches != 0 || allMatches != 3) {
+                throw new SQLException("Screening filter counts were ALL=" + allMatches
+                        + ", ACCEPTED=" + acceptedMatches + ", REJECTED=" + rejectedMatches
+                        + ", PENDING=" + pendingMatches);
+            }
+            System.out.println("  SCREENING filter ok - ALL=3, ACCEPTED=2, REJECTED=1, PENDING=0");
+
+            try {
+                DonationService.search("M5 Test Donor", "UNKNOWN");
+                throw new SQLException("An invalid screening filter was accepted.");
+            } catch (IllegalArgumentException expected) {
+                System.out.println("  INVALID screening filter: rejected");
+            }
+
             try {
                 DonationService.add(new Donation(donorId, LocalDate.now().plusDays(1),
                         350, "PENDING", null), null);
