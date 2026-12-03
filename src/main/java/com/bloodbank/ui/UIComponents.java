@@ -205,6 +205,26 @@ public final class UIComponents {
         return scrollPane;
     }
 
+    /** Swaps a scroll pane's viewport between {@code table} and a centred empty-state message. */
+    public static void showTableEmptyState(JScrollPane scroll, JTable table,
+                                           boolean empty, String message) {
+        if (scroll == null) {
+            return;
+        }
+        scroll.setViewportView(empty ? createEmptyState(message) : table);
+        scroll.revalidate();
+        scroll.repaint();
+    }
+
+    /** Centred empty-state label used inside empty table cards. */
+    public static JPanel createEmptyState(String message) {
+        JPanel empty = new JPanel(new GridBagLayout());
+        empty.setBackground(Theme.CARD);
+        JLabel label = createSubtitle(message);
+        empty.add(label);
+        return empty;
+    }
+
     /** Centred empty-state message used by panels with no records. */
     public static JPanel createPlaceholder(String title, String message) {
         JPanel wrapper = createPanel(LIGHT_GREY);

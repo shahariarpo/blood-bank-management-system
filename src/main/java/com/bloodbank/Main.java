@@ -788,7 +788,7 @@ public class Main {
 
         try {
             Donation donation = DonationService.add(new Donation(donorId,
-                    LocalDate.now().minusDays(1), 350, "ACCEPTED", "report test"),
+                    LocalDate.now(), 350, "ACCEPTED", "report test"),
                     BloodComponent.RED_CELLS);
             ReportService.DashboardData afterDonation = ReportService.getDashboardData();
             if (afterDonation.getTotalDonors() != donorsBefore + 1

@@ -74,16 +74,24 @@ public class ReportsPanel extends JPanel {
     private final JTable donationTable = UIComponents.createTable(
             new String[]{"ID", "Donor", "Date", "Qty (ml)", "Status"});
     private final DefaultTableModel donationModel = (DefaultTableModel) donationTable.getModel();
+    private final javax.swing.JScrollPane donationScroll =
+            UIComponents.createScrollPane(donationTable);
     private final JTable requestTable = UIComponents.createTable(
             new String[]{"ID", "Patient", "Group", "Qty", "Date", "Priority", "Status"});
     private final DefaultTableModel requestModel = (DefaultTableModel) requestTable.getModel();
+    private final javax.swing.JScrollPane requestScroll =
+            UIComponents.createScrollPane(requestTable);
     private final JTable issueTable = UIComponents.createTable(
             new String[]{"Issue", "Request", "Patient", "Unit", "Group", "Component", "Date"});
     private final DefaultTableModel issueModel = (DefaultTableModel) issueTable.getModel();
+    private final javax.swing.JScrollPane issueScroll =
+            UIComponents.createScrollPane(issueTable);
     private final JTable reservationTable = UIComponents.createTable(
             new String[]{"Request", "Patient", "Unit", "Group", "Component", "Expires", "Reserved"});
     private final DefaultTableModel reservationModel =
             (DefaultTableModel) reservationTable.getModel();
+    private final javax.swing.JScrollPane reservationScroll =
+            UIComponents.createScrollPane(reservationTable);
 
     private final ModernTextField fromDateField = new ModernTextField(10);
     private final ModernTextField toDateField = new ModernTextField(10);
@@ -227,10 +235,10 @@ public class ReportsPanel extends JPanel {
         tabs.addTab("Inventory by group", UIComponents.createScrollPane(inventoryTable));
         tabs.addTab("Unit statuses", UIComponents.createScrollPane(unitStatusTable));
         tabs.addTab("Request statuses", UIComponents.createScrollPane(requestStatusTable));
-        tabs.addTab("Donation history", UIComponents.createScrollPane(donationTable));
-        tabs.addTab("Request history", UIComponents.createScrollPane(requestTable));
-        tabs.addTab("Issuing history", UIComponents.createScrollPane(issueTable));
-        tabs.addTab("Reservations", UIComponents.createScrollPane(reservationTable));
+        tabs.addTab("Donation history", donationScroll);
+        tabs.addTab("Request history", requestScroll);
+        tabs.addTab("Issuing history", issueScroll);
+        tabs.addTab("Reservations", reservationScroll);
         return tabs;
     }
 
@@ -375,6 +383,14 @@ public class ReportsPanel extends JPanel {
                     reservation.getReservedOn()
             });
         }
+        UIComponents.showTableEmptyState(donationScroll, donationTable,
+                data.getDonationHistory().isEmpty(), "No donations in the selected range.");
+        UIComponents.showTableEmptyState(requestScroll, requestTable,
+                data.getRequestHistory().isEmpty(), "No blood requests in the selected range.");
+        UIComponents.showTableEmptyState(issueScroll, issueTable,
+                data.getIssuingHistory().isEmpty(), "No blood issues in the selected range.");
+        UIComponents.showTableEmptyState(reservationScroll, reservationTable,
+                data.getReservations().isEmpty(), "No active reservations.");
     }
 
     private void fillCounts(DefaultTableModel model, Map<String, Integer> counts) {

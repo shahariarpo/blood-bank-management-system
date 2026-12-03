@@ -55,6 +55,7 @@ public class PatientPanel extends JPanel {
             "ID", "Name", "Age", "Gender", "Group", "Phone", "Hospital"
     });
     private final DefaultTableModel tableModel = (DefaultTableModel) table.getModel();
+    private final javax.swing.JScrollPane tableScroll = UIComponents.createScrollPane(table);
 
     private List<Patient> displayedPatients = new ArrayList<>();
     private boolean busy;
@@ -95,7 +96,7 @@ public class PatientPanel extends JPanel {
 
         JPanel body = UIComponents.createPageBody();
         body.add(UIComponents.createSection(
-                "Registered patients", UIComponents.createScrollPane(table)), BorderLayout.CENTER);
+                "Registered patients", tableScroll), BorderLayout.CENTER);
         add(body, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadPatients());
@@ -223,6 +224,8 @@ public class PatientPanel extends JPanel {
                     patient.getHospital() == null ? "" : patient.getHospital()
             });
         }
+        UIComponents.showTableEmptyState(tableScroll, table, patients.isEmpty(),
+                "No patients found.");
     }
 
     private Patient selectedPatient() {

@@ -73,6 +73,7 @@ public class InventoryPanel extends JPanel {
 
     private final JTable table = UIComponents.createTable(UNIT_COLUMNS);
     private final DefaultTableModel tableModel = (DefaultTableModel) table.getModel();
+    private final javax.swing.JScrollPane tableScroll = UIComponents.createScrollPane(table);
     private final Map<String, GroupCard> groupCards = new LinkedHashMap<>();
     private final JLabel expiringLabel = UIComponents.createSubtitle("Loading expiry monitor...");
 
@@ -124,7 +125,7 @@ public class InventoryPanel extends JPanel {
             }
         });
         center.add(UIComponents.createSection("Blood units",
-                UIComponents.createScrollPane(table)), BorderLayout.CENTER);
+                tableScroll), BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new GridLayout(1, 2, 12, 12));
         bottom.setBackground(UIComponents.LIGHT_GREY);
@@ -339,6 +340,8 @@ public class InventoryPanel extends JPanel {
                     unit.getDonorName() == null ? "-" : unit.getDonorName()
             });
         }
+        UIComponents.showTableEmptyState(tableScroll, table, snapshot.units.isEmpty(),
+                "No blood units match the selected filters.");
 
         for (String group : Validators.BLOOD_GROUPS) {
             GroupCard card = groupCards.get(group);

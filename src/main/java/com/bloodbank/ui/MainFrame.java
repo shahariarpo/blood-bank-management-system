@@ -1,10 +1,10 @@
 package com.bloodbank.ui;
 
 import com.bloodbank.service.AuthService;
+import com.bloodbank.ui.components.ConfirmDialog;
 import com.bloodbank.ui.theme.Theme;
 
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import java.awt.Dimension;
 
@@ -23,10 +23,7 @@ public class MainFrame extends JFrame {
     }
 
     private void logout() {
-        int answer = JOptionPane.showConfirmDialog(this,
-                "Are you sure you want to log out?", "Logout",
-                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) {
+        if (!ConfirmDialog.confirm(this, "Logout", "Are you sure you want to log out?")) {
             return;
         }
         AuthService.logout();

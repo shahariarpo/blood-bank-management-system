@@ -53,6 +53,7 @@ public class DonorDialog extends JDialog {
         }
 
         pack();
+        setMinimumSize(getSize());
         setLocationRelativeTo(owner);
         setVisible(true);
     }

@@ -101,6 +101,26 @@ public class ModernTable extends JTable {
         getColumnModel().getColumn(column).setCellRenderer(StatusBadge.tableRenderer());
     }
 
+    @Override
+    public String getToolTipText(MouseEvent event) {
+        int row = rowAtPoint(event.getPoint());
+        int column = columnAtPoint(event.getPoint());
+        if (row < 0 || column < 0) {
+            return null;
+        }
+        Object value = getValueAt(row, column);
+        if (value == null) {
+            return null;
+        }
+        String text = value.toString().trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        int cellWidth = getCellRect(row, column, false).width - 24;
+        int textWidth = getFontMetrics(getFont()).stringWidth(text);
+        return textWidth > cellWidth ? text : null;
+    }
+
     private static final class HeaderRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,

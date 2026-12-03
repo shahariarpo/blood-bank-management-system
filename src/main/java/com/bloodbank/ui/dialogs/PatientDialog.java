@@ -51,6 +51,7 @@ public class PatientDialog extends JDialog {
             populate(patient);
         }
         pack();
+        setMinimumSize(getSize());
         setLocationRelativeTo(owner);
         setVisible(true);
     }

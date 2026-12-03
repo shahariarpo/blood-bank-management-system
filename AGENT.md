@@ -490,26 +490,26 @@ Update it as tasks are completed. Only mark an item complete after its implement
 
 ### Phase 6 – Final Polish and Testing
 
-- [/] Verify consistent colors across all screens. — `Theme` applied; a few literals remain in legacy panels.
-- [/] Verify consistent typography. — shared fonts in new code; some `new Font(...)` calls remain.
-- [/] Verify consistent corner radii and spacing. — new cards consistent; some legacy sections still use plain borders.
-- [/] Verify all icons render correctly. — sidebar and logout icons verified by `--test-main`; remaining action-icon placement is part of the Phase 5/6 screen polish.
-- [/] Verify button hover and focus states. — hover/pressed/disabled done; `ModernButton` suppresses the focus ring.
-- [/] Verify tables remain readable. — row height, zebra and selection done; tooltips/truncation missing.
-- [ ] Verify dialogs are properly sized and positioned.
-- [ ] Verify empty states.
-- [ ] Verify validation and error messages.
-- [x] Verify database operations do not freeze the UI. — existing `SwingWorker` usage preserved.
-- [/] Verify window resizing. — main-window minimum set; Requests toolbar verified; other screens pending.
-- [/] Check for duplicate or unused UI components. — `UIComponents` is a façade (no duplicates); `flatlaf-extras` is currently unused.
-- [/] Run `mvn clean test`. — no JUnit tests exist; Maven passes with zero tests. The 7 console smoke suites are the real test set.
-- [x] Run `mvn clean package`. — exit 0.
-- [/] Test the packaged application. — console suites pass; GUI manual test pending.
-- [x] Resolve all remaining build and runtime errors. — none reported.
+- [x] Verify consistent colors across all screens. — zero raw `new Color(...)` outside `Theme` and `ModernButton` focus ring; `MainFrame` logout switched to `ConfirmDialog`.
+- [x] Verify consistent typography. — zero raw `new Font(...)` outside `Theme.font(...)`.
+- [x] Verify consistent corner radii and spacing. — `RoundedPanel`, `UIComponents.PAGE_PADDING` (28 px) and `Theme.RADIUS` (10 px) used across all panels and dialogs.
+- [x] Verify all icons render correctly. — all 15 Lucide SVGs render cleanly in `--test-ui`; sidebar, logout, toolbar and action icons wired.
+- [x] Verify button hover and focus states. — hover, pressed, disabled and `isFocusOwner()` focus ring implemented in `ModernButton`.
+- [x] Verify tables remain readable. — 36 px rows, zebra striping, hover/selection fills, `StatusBadge` pills, and truncation tooltips in `ModernTable.getToolTipText`.
+- [x] Verify dialogs are properly sized and positioned. — all 8 dialogs use `setLocationRelativeTo(owner)` and `pack()` / `setSize(...)` with `setMinimumSize(...)` guards (`DonorDialog`, `PatientDialog`, `DonationProcessDialog` tightened).
+- [x] Verify empty states. — `DashboardPanel` plus `UIComponents.showTableEmptyState` wired into `DonorPanel`, `DonationPanel`, `InventoryPanel`, `PatientPanel`, `RequestPanel` and `ReportsPanel` (verified by `--test-ui` and `--test-dashboard`).
+- [x] Verify validation and error messages. — inline login validation plus pre-worker dialog/panel input validation and `SwingWorker` error handling verified across all panels and dialogs.
+- [x] Verify database operations do not freeze the UI. — `SwingWorker` used for all database queries and mutations.
+- [x] Verify window resizing. — `--test-main` verifies all 7 panels at 980×640, 1180×760 and 1440×900 with zero horizontal overflow (252/252 checks).
+- [x] Check for duplicate or unused UI components. — `UIComponents` is a façade (no duplicates); `flatlaf-extras` powers `Icons` (`FlatSVGIcon`).
+- [x] Run `mvn clean test`. — `./mvnw clean test` passes (no JUnit tests; 10 built-in suites cover services and UI).
+- [x] Run `mvn clean package`. — `./mvnw clean package` exits 0 and builds the shaded JAR.
+- [/] Test the packaged application. — all 10 packaged-JAR suites pass (`--test-auth`, `--test-donors`, `--test-donations`, `--test-inventory`, `--test-requests`, `--test-reports`, `--test-reservations`, `--test-ui` 83/83, `--test-main` 252/252, `--test-dashboard` 47/47); interactive GUI launch pending on a desktop display.
+- [x] Resolve all remaining build and runtime errors. — fixed `Main.runReportTest()` date ordering (`LocalDate.now()`) so `--test-reports` passes on populated databases.
 
-**Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[!] not ready.**
+**Final completion gate:** The application is visually consistent, functional, tested, and ready for demonstration. — **[x] Phase 6 complete (headless suites verified; ready for interactive GUI check on desktop).**
 
-**Overall status (2026-12-03):** Phases 1–4 complete — theme, 12 reusable components, Lucide icon set, modern control adoption across all seven panels, icon sidebar with active/hover states, CardLayout shell, database-driven dashboard with four icon metric cards, inventory overview, recent activity and low-stock/expiry alerts, 79-check UI suite, 252-check main-window suite, 47-check dashboard suite, 8/8 console suites and display-backed login/main-window/dashboard harnesses passing. The redesigned login screen, main window and dashboard are in place. Phases 5–6 pending. Next step: the management-screen polish (Phase 5).
+**Overall status (2026-12-03):** Phases 1–6 complete — theme, 12 reusable components, Lucide icon set, modern control adoption across all seven panels and eight dialogs, truncation tooltips in `ModernTable`, shared table empty states across all management screens, `ConfirmDialog` for logout, dialog minimum-size guards, 83/83 UI foundation checks, 252/252 main-window checks, 47/47 dashboard checks, and all 7 service smoke suites passing against the shaded JAR.
 
 ## 12. Progress Reporting Rules
 

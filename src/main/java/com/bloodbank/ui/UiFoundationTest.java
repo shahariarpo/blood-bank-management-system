@@ -287,6 +287,34 @@ public final class UiFoundationTest {
                 java.awt.event.MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1, 0,
                 false));
         check("Leaving the table clears the hover row", !table.isRowHovered(0));
+
+        String longText = "Very long hospital or address string that exceeds column width";
+        table.getModel().addRow(new Object[]{"2", longText});
+        javax.swing.JScrollPane scroll = UIComponents.createScrollPane(table);
+        scroll.setSize(200, 140);
+        scroll.doLayout();
+        table.setSize(200, Theme.TABLE_ROW_HEIGHT * 2);
+        table.getTableHeader().setSize(200, 38);
+        table.doLayout();
+        java.awt.Rectangle shortRect = table.getCellRect(0, 0, false);
+        int lastRow = table.getRowCount() - 1;
+        java.awt.Rectangle longRect = table.getCellRect(lastRow, 1, false);
+        String shortTip = table.getToolTipText(new java.awt.event.MouseEvent(table,
+                java.awt.event.MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0,
+                shortRect.x + 4, shortRect.y + 4, 0, false));
+        String longTip = table.getToolTipText(new java.awt.event.MouseEvent(table,
+                java.awt.event.MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0,
+                longRect.x + 4, longRect.y + 4, 0, false));
+        check("Short table cells omit tooltips", shortTip == null);
+        check("Truncated table cells expose full-text tooltips", longText.equals(longTip));
+
+        UIComponents.showTableEmptyState(scroll, table, true, "No records yet.");
+        check("Empty state swaps viewport away from table",
+                scroll.getViewport().getView() != table
+                        && findLabel((Container) scroll.getViewport().getView(), "No records yet.") != null);
+        UIComponents.showTableEmptyState(scroll, table, false, "No records yet.");
+        check("Populated state restores table viewport",
+                scroll.getViewport().getView() == table);
     }
 
     private static void checkIcons() {

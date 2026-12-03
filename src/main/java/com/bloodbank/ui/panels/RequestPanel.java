@@ -71,8 +71,10 @@ public class RequestPanel extends JPanel {
 
     private final JTable requestTable = UIComponents.createTable(REQUEST_COLUMNS);
     private final DefaultTableModel requestModel = (DefaultTableModel) requestTable.getModel();
+    private final javax.swing.JScrollPane requestScroll = UIComponents.createScrollPane(requestTable);
     private final JTable issueTable = UIComponents.createTable(ISSUE_COLUMNS);
     private final DefaultTableModel issueModel = (DefaultTableModel) issueTable.getModel();
+    private final javax.swing.JScrollPane issueScroll = UIComponents.createScrollPane(issueTable);
 
     private List<BloodRequest> displayedRequests = new ArrayList<>();
     private Map<Integer, Integer> displayedReservations = Map.of();
@@ -115,10 +117,8 @@ public class RequestPanel extends JPanel {
         issueTable.getColumnModel().getColumn(6).setPreferredWidth(110);
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
-                UIComponents.createSection("Blood requests",
-                        UIComponents.createScrollPane(requestTable)),
-                UIComponents.createSection("Issuing history",
-                        UIComponents.createScrollPane(issueTable)));
+                UIComponents.createSection("Blood requests", requestScroll),
+                UIComponents.createSection("Issuing history", issueScroll));
         split.setResizeWeight(0.68);
         split.setBorder(UIComponents.pageBorder());
         add(split, BorderLayout.CENTER);
@@ -296,6 +296,10 @@ public class RequestPanel extends JPanel {
                     issue.getIssueDate()
             });
         }
+        UIComponents.showTableEmptyState(requestScroll, requestTable, snapshot.requests.isEmpty(),
+                "No blood requests found.");
+        UIComponents.showTableEmptyState(issueScroll, issueTable, snapshot.issues.isEmpty(),
+                "No blood issues recorded yet.");
     }
 
     private BloodRequest selectedRequest() {

@@ -53,6 +53,7 @@ public class DonationPanel extends JPanel {
 
     private final JTable table = UIComponents.createTable(COLUMNS);
     private final DefaultTableModel tableModel = (DefaultTableModel) table.getModel();
+    private final javax.swing.JScrollPane tableScroll = UIComponents.createScrollPane(table);
 
     private List<Donation> displayedDonations = new ArrayList<>();
     private boolean busy;
@@ -90,7 +91,7 @@ public class DonationPanel extends JPanel {
         });
         JPanel body = UIComponents.createPageBody();
         body.add(UIComponents.createSection(
-                "Donation records", UIComponents.createScrollPane(table)), BorderLayout.CENTER);
+                "Donation records", tableScroll), BorderLayout.CENTER);
         add(body, BorderLayout.CENTER);
 
         searchButton.addActionListener(event -> loadDonations());
@@ -229,6 +230,8 @@ public class DonationPanel extends JPanel {
                     donation.getNotes() == null ? "" : donation.getNotes()
             });
         }
+        UIComponents.showTableEmptyState(tableScroll, table, donations.isEmpty(),
+                "No donations found.");
     }
 
     private Donation selectedDonation() {
